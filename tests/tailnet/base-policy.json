@@ -1,4 +1,7 @@
 {
+  "tagOwners": {
+    "tag:notte-e2e": ["autogroup:admin"]
+  },
   "grants": [
     {
       "src": ["autogroup:member"],
