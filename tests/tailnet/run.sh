@@ -116,8 +116,13 @@ cleanup() {
       if docker inspect "$c" >/dev/null 2>&1; then
         echo "--- $c: logs (last 80 lines)" >&2
         docker logs --tail 80 "$c" >&2 2>&1
-        echo "--- $c: tailscale status" >&2
-        docker exec "$c" tailscale status >&2 2>&1
+        # Only this test's devices: the logs are public, and the tailnet may
+        # hold other exit devices.
+        echo "--- $c: tailscale status (devices named $prefix*)" >&2
+        docker exec "$c" tailscale status --json |
+          jq --arg p "$prefix" '{BackendState, Self: .Self.HostName,
+            Peers: [(.Peer // {})[] | select(.HostName | startswith($p))
+              | {HostName, ID, TailscaleIPs, Online, ExitNodeOption}]}' >&2 2>&1
       fi
     done
   fi
@@ -272,7 +277,8 @@ tf apply -refresh-only -auto-approve -no-color >/dev/null
 tf output -json exit_devices >"$work/exit_devices.json"
 jq -e --arg id "$node_id" --arg h "$exit_host" \
   '[.[] | select(.node_id == $id and .hostname == $h)] | length == 1' "$work/exit_devices.json" >/dev/null ||
-  fail "exit_devices has no entry for $exit_host with node ID $node_id: $(jq -c . "$work/exit_devices.json")"
+  fail "exit_devices has no entry for $exit_host with node ID $node_id: $(jq -c --arg p "$prefix" \
+    'with_entries(select(.value.hostname | startswith($p)))' "$work/exit_devices.json")"
 pass "terraform output exit_devices lists $exit_host with node ID $node_id"
 
 echo "--- start a session device ($session_tag, ephemeral) that uses the exit node"

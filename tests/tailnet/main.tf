@@ -41,6 +41,10 @@ output "exit_auth_key" {
 
 output "exit_devices" {
   value = module.notte_tailscale.exit_devices
+  # Lists every exit device in the tailnet, not only this run's. Keep it out
+  # of the apply output: the workflow logs are public. run.sh reads it with
+  # terraform output -json.
+  sensitive = true
 }
 
 output "policy_json" {
