@@ -77,6 +77,9 @@ trap 'exit 130' INT TERM
 wait_running() {
   local service="$1" state
   for _ in $(seq 90); do
+    if [ -z "$(compose ps -q --status running "$service")" ]; then
+      fail "$service stopped before joining headscale"
+    fi
     state="$(ts "$service" status --json 2>/dev/null | jq -r '.BackendState // empty' 2>/dev/null || true)"
     [ "$state" = "Running" ] && return 0
     sleep 2

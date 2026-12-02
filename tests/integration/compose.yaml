@@ -40,7 +40,9 @@ services:
 
   # The exit node image from exit-node/, built as is. The environment below
   # sets everything the test depends on rather than relying on the image's
-  # defaults; only the login server differs from a real deployment.
+  # defaults. Two differences from a real deployment: the login server, and
+  # no --advertise-tags, because headscale rejects any advertised tag from a
+  # device that joins with a preauth key (the tag comes from the key).
   exit-node:
     build: ../../exit-node
     image: ${EXIT_IMAGE:?run tests/integration/run.sh}
@@ -49,7 +51,7 @@ services:
       <<: *tailscale-env
       TS_AUTHKEY: ${EXIT_AUTHKEY:-}
       TS_HOSTNAME: notte-exit
-      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-exit-node --advertise-tags=tag:notte-exit
+      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-exit-node
     devices:
       - /dev/net/tun:/dev/net/tun
     cap_add:
@@ -72,7 +74,7 @@ services:
       <<: *tailscale-env
       TS_AUTHKEY: ${EXIT_AUTHKEY:-}
       TS_HOSTNAME: notte-exit-2
-      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-exit-node --advertise-tags=tag:notte-exit
+      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-exit-node
     devices:
       - /dev/net/tun:/dev/net/tun
     cap_add:
@@ -85,7 +87,8 @@ services:
     networks:
       - tailnet
 
-  # Plays the Notte session: an ephemeral tag:notte device.
+  # Plays the Notte session: an ephemeral tag:notte device. The tag comes
+  # from its auth key.
   client:
     image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
     hostname: notte-session
@@ -94,7 +97,7 @@ services:
       TS_AUTHKEY: ${SESSION_AUTHKEY:-}
       TS_HOSTNAME: notte-session
       TS_STATE_DIR: ""
-      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-tags=tag:notte
+      TS_EXTRA_ARGS: --login-server=http://headscale:8080
     devices:
       - /dev/net/tun:/dev/net/tun
     cap_add:

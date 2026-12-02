@@ -33,7 +33,7 @@ What these tests do not prove:
 [`tests/integration/run.sh`](integration/run.sh) builds the image from [`exit-node/`](../exit-node/) and starts, in Docker ([`compose.yaml`](integration/compose.yaml)):
 
 - **headscale** (the open-source Tailscale control server), with its embedded DERP server and the Notte policy,
-- **exit-node**: the image from `exit-node/`, joining with a reusable preauth key that carries `tag:notte-exit`, advertising an exit node,
+- **exit-node**: the image from `exit-node/`, joining with a reusable preauth key that carries `tag:notte-exit`, advertising an exit node. It runs without `--advertise-tags`: headscale rejects any advertised tag from a device that joins with a preauth key, and takes the tag from the key instead,
 - **exit-node-2**: a second exit device from the same image and key,
 - **client**: the official Tailscale image, joining with an ephemeral `tag:notte` key, playing the Notte session,
 - **echo**: a web server that answers with the request's source address.
@@ -65,6 +65,7 @@ headscale is not Tailscale's control plane. It reimplements the policy language,
 - Anything about Notte itself: the session OAuth client, how a session joins and selects `exit_node`, or the errors it returns when the exit is offline. The client here is a plain Tailscale container.
 - The Terraform module against a real tailnet (keys, `tailscale_acl`, the device list).
 - Tailscale's stable node ID format. headscale's IDs are plain numbers, not the `n...CNTRL` form.
+- That a device joining with `--advertise-tags=tag:notte-exit` and a key carrying the same tag is accepted, as the image does by default. Tailscale accepts that; headscale rejects it, so the test leaves the flag out.
 - `exit-node/compose.yaml` itself. The test builds the image from `exit-node/` but runs it with its own compose file and environment, pointed at headscale; the published UDP port and the image's health check are not exercised.
 - IPv6, NAT traversal and relays. The devices sit on one Docker network.
 
