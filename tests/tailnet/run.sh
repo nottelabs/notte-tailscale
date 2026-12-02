@@ -142,13 +142,20 @@ cleanup() {
     status=1
   fi
 
-  if [ -s "$here/terraform.tfstate" ] &&
-    tf init -input=false -no-color >/dev/null &&
-    [ -n "$(tf state list)" ]; then
-    tf destroy -auto-approve -no-color >/dev/null || {
-      echo "terraform destroy failed" >&2
+  if [ -s "$here/terraform.tfstate" ]; then
+    local resources
+    if ! tf init -input=false -no-color >/dev/null; then
+      echo "terraform init failed: resources were not destroyed" >&2
       status=1
-    }
+    elif ! resources="$(tf state list)"; then
+      echo "terraform state list failed: resources were not destroyed" >&2
+      status=1
+    elif [ -n "$resources" ]; then
+      tf destroy -auto-approve -no-color >/dev/null || {
+        echo "terraform destroy failed" >&2
+        status=1
+      }
+    fi
   fi
 
   if [ -s "$auth_header" ]; then
