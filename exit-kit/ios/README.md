@@ -32,16 +32,20 @@ That forwarding code is a small Go package, [`go/exitnode`](go/exitnode).
 call it (`tailscale_set_exit_node`, `tailscale_exit_node_stats_json`), and
 [`scripts/build-tailscalekit.sh`](scripts/build-tailscalekit.sh) builds
 TailscaleKit.xcframework from a pinned libtailscale commit with them added.
-No Tailscale source is patched; the shim only adds files and header lines.
+The shim only adds files and header lines. One small patch to Tailscale
+itself, in [`libtailscale/tailscale-patches`](libtailscale/tailscale-patches),
+fixes DNS (below); the build stops if it no longer applies.
 
 What the exit node forwards:
 
 - **TCP** to public addresses. HTTP/1.1, HTTP/2 and WebSockets work.
 - **DNS**: Tailscale clients resolve names through the exit node (DNS over
-  HTTPS to the node). The node forwards those queries to the **global
-  nameservers set in the tailnet's DNS settings**, from the device's
-  connection. tsnet cannot read the device's own resolvers, so without
-  global nameservers every lookup through the exit node fails (SERVFAIL).
+  HTTPS to the node). The node answers with the phone's own resolver, like
+  any app on the phone. Unpatched Tailscale on iOS forwards these queries
+  only to the tailnet's global nameservers, so on a tailnet without them
+  every lookup failed (SERVFAIL; in a Notte session,
+  `ERR_TUNNEL_CONNECTION_FAILED` for every hostname). The patch makes iOS
+  use the system resolver, as Tailscale does on Android.
 - **Not UDP.** tsnet has no hook for forwarded UDP, so it is dropped.
   Browsers fall back from HTTP/3 (QUIC) to TCP.
 - **Not the local network.** Tailscale already leaves private, link-local
@@ -126,7 +130,6 @@ to needs:
   "autoApprovers": { "exitNode": ["tag:customer-exit"] }
   ```
   Until then `status.exitRoutesApproved` stays false and no traffic flows.
-- **Global nameservers** in the DNS settings (see above).
 - **Reusable or per-start keys** in mode A, which joins as a new node each
   time the app comes back to the foreground (below).
 
