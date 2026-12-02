@@ -5,3 +5,7 @@
 # Lock file of the reusable module; the example keeps its own.
 /terraform/.terraform.lock.hcl
 .env
+# Saved plans and crash logs can hold secrets in plain text.
+*.tfplan
+crash.log
+crash.*.log
