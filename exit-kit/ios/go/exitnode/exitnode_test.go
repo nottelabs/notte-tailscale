@@ -301,3 +301,49 @@ func TestDisableStopsForwarding(t *testing.T) {
 		t.Fatalf("exit node dialed after Disable: %v", got[before:])
 	}
 }
+
+// Enable twice must register one fallback handler, so a single Disable
+// removes forwarding. A later Enable resumes it.
+func TestReEnableResumesForwarding(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	p := setup(t, ctx)
+	if err := p.exit.Enable(ctx); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, 30*time.Second, func() error { return echoThrough(ctx, p.notte, "203.0.113.42:80", "first") })
+
+	if err := p.exit.Disable(ctx); err != nil {
+		t.Fatal(err)
+	}
+	// Advertise the routes again without Enable: traffic reaches the phone,
+	// and with no handler left tsnet must reset it rather than forward it.
+	lc, err := p.phone.LocalClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lc.EditPrefs(ctx, &ipn.MaskedPrefs{
+		Prefs:              ipn.Prefs{AdvertiseRoutes: tsaddr.ExitRoutes()},
+		AdvertiseRoutesSet: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	before := len(p.up.dialed())
+	for deadline := time.Now().Add(8 * time.Second); time.Now().Before(deadline); {
+		if err := echoThrough(ctx, p.notte, "203.0.113.42:80", "after disable"); err == nil {
+			t.Fatal("forwarded after one Disable following two Enables")
+		}
+		time.Sleep(250 * time.Millisecond)
+	}
+	if got := p.up.dialed(); len(got) != before {
+		t.Fatalf("exit node dialed after Disable: %v", got[before:])
+	}
+
+	if err := p.exit.Enable(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !p.exit.Stats().Enabled {
+		t.Fatal("Stats().Enabled = false after re-Enable")
+	}
+	waitFor(t, 30*time.Second, func() error { return echoThrough(ctx, p.notte, "203.0.113.42:80", "again") })
+}
