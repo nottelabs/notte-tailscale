@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"tailscale.com/ipn"
+	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/ipn/store/mem"
 	"tailscale.com/net/netns"
 	"tailscale.com/net/tsaddr"
@@ -346,4 +347,80 @@ func TestReEnableResumesForwarding(t *testing.T) {
 		t.Fatal("Stats().Enabled = false after re-Enable")
 	}
 	waitFor(t, 30*time.Second, func() error { return echoThrough(ctx, p.notte, "203.0.113.42:80", "again") })
+}
+
+// The in-app sample stops the node in the background and starts it again
+// in the foreground with the same state directory. A non-ephemeral node
+// must come back as the same node: same stable node ID, no new auth key,
+// no new device in the tailnet, and peers that picked it by that ID are
+// forwarded again. With Ephemeral set, the restarted server registers as a
+// new node with a new ID and this test fails. testcontrol accepts any auth
+// key, so the other half of that failure, Tailscale refusing the spent
+// single-use key, only shows on a real tailnet.
+func TestRestartKeepsNodeIdentity(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
+	defer cancel()
+	c := startControl(t)
+	url := c.HTTPTestServer.URL
+	dir := filepath.Join(t.TempDir(), "phone")
+	up := newFakeUpstream(t)
+
+	// start mirrors NotteExitNode.start with ephemeral: false. No Store:
+	// state lives in dir, as it does in the app's stateDirectory.
+	start := func(authKey string) (*tsnet.Server, *ExitNode, *ipnstate.Status) {
+		t.Helper()
+		s := &tsnet.Server{
+			Dir:        dir,
+			ControlURL: url,
+			Hostname:   "phone",
+			AuthKey:    authKey,
+			Logf:       logger.Discard,
+		}
+		t.Cleanup(func() { s.Close() })
+		st, err := s.Up(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e := New(s)
+		e.Dial = up.dial
+		if err := e.Enable(ctx); err != nil {
+			t.Fatal(err)
+		}
+		c.SetSubnetRoutes(st.Self.PublicKey, tsaddr.ExitRoutes())
+		return s, e, st
+	}
+
+	phone, exit, first := start("tskey-auth-single-use")
+	notte, _, _ := startNode(t, ctx, url, "notte")
+	lc, err := notte.LocalClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := lc.EditPrefs(ctx, &ipn.MaskedPrefs{
+		Prefs:         ipn.Prefs{ExitNodeID: first.Self.ID},
+		ExitNodeIDSet: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, 30*time.Second, func() error { return echoThrough(ctx, notte, "203.0.113.42:443", "before") })
+
+	// Background: NotteExitNode.stop withdraws the routes, then closes.
+	if err := exit.Disable(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := phone.Close(); err != nil {
+		t.Fatal(err)
+	}
+	nodes := c.NumNodes()
+
+	// Foreground: a fresh server on the same directory, without a key.
+	_, _, second := start("")
+	if second.Self.ID != first.Self.ID {
+		t.Fatalf("stable node ID after restart = %q, want %q", second.Self.ID, first.Self.ID)
+	}
+	if n := c.NumNodes(); n != nodes {
+		t.Fatalf("control has %d nodes after restart, want %d", n, nodes)
+	}
+	// notte still names the old ID as its exit node and is forwarded again.
+	waitFor(t, 30*time.Second, func() error { return echoThrough(ctx, notte, "203.0.113.42:443", "after") })
 }
