@@ -36,9 +36,18 @@ What these tests do not prove:
 - **exit-node**: the image from `exit-node/`, joining with a reusable preauth key that carries `tag:notte-exit`, advertising an exit node. It runs without `--advertise-tags`: headscale rejects any advertised tag from a device that joins with a preauth key, and takes the tag from the key instead,
 - **exit-node-2**: a second exit device from the same image and key,
 - **client**: the official Tailscale image, joining with an ephemeral `tag:notte` key, playing the Notte session,
-- **echo**: a web server that answers with the request's source address.
+- **echo**: a web server that answers with the request's source address,
+- **router**: a plain IP router, without NAT, between the exit node and the echo server.
 
-Two internal Docker networks, neither with a route to the real internet: `tailnet` holds headscale and the Tailscale devices; `internet` holds only exit-node and echo, in documentation address space (`198.51.100.0/24`). headscale, like Tailscale, leaves private ranges out of `autogroup:internet`, so a private Docker subnet would not stand in for the internet.
+Three internal Docker networks, none with a route to the real internet:
+
+- `tailnet` holds headscale and the Tailscale devices.
+- `uplink` (part of `198.51.100.0/24`) holds exit-node and router.
+- `internet` (part of `203.0.113.0/24`) holds router and echo.
+
+Both stand-in ranges are documentation address space. headscale, like Tailscale, leaves private ranges out of `autogroup:internet`, so a private Docker subnet would not stand in for the internet. The echo server is one hop away because a Tailscale exit node does not forward to networks it is directly attached to. Once exit-node has joined, `run.sh` gives it a route to the `internet` subnet only, not a default route.
+
+All Tailscale containers run with `TS_DEBUG_FIREWALL_MODE=nftables`. By default Tailscale picks legacy iptables, which fails on hosts that do not load the legacy kernel modules (GitHub's Ubuntu runners among them), and then installs no forwarding or NAT rules.
 
 The checks, in order:
 
@@ -47,7 +56,7 @@ The checks, in order:
 3. `headscale policy check` runs the policy's `tests` block against the live devices and it passes. The same policy plus a `"src": ["*"], "dst": ["*:*"]` rule is rejected by those tests.
 4. Without an exit node, the client cannot reach the echo server.
 5. The client selects exit-node by its **stable node ID** (`Self.ID` from `tailscale status --json`), by setting the `ExitNodeID` preference through the local API, which is the preference Notte sets. The CLI's `--exit-node` only takes an IP or a name.
-6. The client's request reaches the echo server, which sees the exit node's address on the `internet` network.
+6. The client's request reaches the echo server, which sees the exit node's own address on `uplink`.
 7. With listeners on port 8080 inside exit-node and client, and `tailscale ping` showing client and exit-node are connected: the client cannot connect to the exit node's tailnet address, exit-node-2 cannot connect to exit-node, and exit-node cannot connect to the client.
 
 On exit, including failure or Ctrl-C, `run.sh` prints the logs if a check failed, removes the compose project's containers, networks and volumes and the built image, and fails if any of them are left. Each run uses its own compose project name, so it does not touch other containers.
@@ -68,5 +77,6 @@ headscale is not Tailscale's control plane. It reimplements the policy language,
 - That a device joining with `--advertise-tags=tag:notte-exit` and a key carrying the same tag is accepted, as the image does by default. Tailscale accepts that; headscale rejects it, so the test leaves the flag out.
 - `exit-node/compose.yaml` itself. The test builds the image from `exit-node/` but runs it with its own compose file and environment, pointed at headscale; the published UDP port and the image's health check are not exercised.
 - IPv6, NAT traversal and relays. The devices sit on one Docker network.
+- The image's default firewall mode. The test sets nftables, so it does not show whether the image's default works on a given host.
 
 Those parts were checked separately against a real tailnet.

@@ -2,13 +2,18 @@
 # Tailscale control server. Start it with run.sh, which sets the variables
 # below, creates the auth keys, runs the checks and removes everything.
 #
-# Networks (both internal: no route to the real internet):
+# Networks (all internal: no route to the real internet):
 #   tailnet   headscale and every Tailscale device. Devices reach headscale
 #             and each other here.
-#   internet  a stand-in for the public internet, in documentation address
-#             space (198.51.100.0/24). Only exit-node and the echo server are
-#             on it, so a session can reach the echo server only through
-#             exit-node.
+#   uplink    exit-node's connection to the stand-in internet, through router
+#             (198.51.100.0/24, documentation address space).
+#   internet  the stand-in internet with the echo server (203.0.113.0/24,
+#             also documentation space). Only router joins it and uplink, so
+#             a session reaches the echo server only through exit-node.
+# The echo server is one hop away from exit-node because Tailscale exit nodes
+# do not forward to networks they are directly attached to. run.sh gives
+# exit-node a route to the internet subnet through router once it has joined;
+# it gets no default route, so nothing else outside the test is reachable.
 
 x-tailscale-env: &tailscale-env
   TS_USERSPACE: "false"
@@ -67,8 +72,8 @@ services:
       - exit-node-state:/var/lib/tailscale
     networks:
       tailnet: {}
-      internet:
-        ipv4_address: ${EXIT_INTERNET_IP:?run tests/integration/run.sh}
+      uplink:
+        ipv4_address: ${EXIT_UPLINK_IP:?run tests/integration/run.sh}
 
   # A second exit device, for example another user's laptop.
   exit-node-2:
@@ -122,16 +127,46 @@ services:
     command: ["--port", "8080"]
     network_mode: service:client
 
-  # A public website: answers with the address the request came from.
-  echo:
-    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+  # A plain IP router between uplink and internet, without NAT, so the echo
+  # server sees exit-node's own address.
+  router:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    entrypoint: ["tail", "-f", "/dev/null"]
+    init: true
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      uplink:
+        ipv4_address: ${ROUTER_UPLINK_IP:?run tests/integration/run.sh}
+      internet:
+        ipv4_address: ${ROUTER_INTERNET_IP:?run tests/integration/run.sh}
+
+  # The echo server's network namespace, with a default route through router.
+  echo-net:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    entrypoint: ["sh", "-c", "ip route replace default via \"$$GATEWAY\" && exec tail -f /dev/null"]
+    environment:
+      GATEWAY: ${ROUTER_INTERNET_IP:?run tests/integration/run.sh}
+    cap_add:
+      - NET_ADMIN
+    init: true
     networks:
       internet:
         ipv4_address: ${ECHO_IP:?run tests/integration/run.sh}
 
+  # A public website: answers with the address the request came from.
+  echo:
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+    network_mode: service:echo-net
+
 networks:
   tailnet:
     internal: true
+  uplink:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${UPLINK_SUBNET:?run tests/integration/run.sh}
   internet:
     internal: true
     ipam:

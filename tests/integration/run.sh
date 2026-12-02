@@ -22,12 +22,17 @@ work="$(mktemp -d)"
 
 export POLICY_DIR="$work/policy"
 export EXIT_IMAGE="notte-tailscale-exit-node:$project"
-# A random /27 of 198.51.100.0/24 (documentation space, never routed on the
-# real internet) for the stand-in internet, so parallel runs rarely collide.
+# Random /27s of 198.51.100.0/24 and 203.0.113.0/24 (documentation space,
+# never routed on the real internet) for the exit node's uplink and the
+# stand-in internet, so parallel runs rarely collide.
 block=$(((RANDOM % 8) * 32))
-export INTERNET_SUBNET="198.51.100.$block/27"
-export EXIT_INTERNET_IP="198.51.100.$((block + 2))"
-export ECHO_IP="198.51.100.$((block + 10))"
+export UPLINK_SUBNET="198.51.100.$block/27"
+export EXIT_UPLINK_IP="198.51.100.$((block + 2))"
+export ROUTER_UPLINK_IP="198.51.100.$((block + 3))"
+block=$(((RANDOM % 8) * 32))
+export INTERNET_SUBNET="203.0.113.$block/27"
+export ROUTER_INTERNET_IP="203.0.113.$((block + 2))"
+export ECHO_IP="203.0.113.$((block + 10))"
 export EXIT_AUTHKEY="" SESSION_AUTHKEY=""
 
 compose() { docker compose -p "$project" -f "$here/compose.yaml" "$@"; }
@@ -54,6 +59,10 @@ cleanup() {
   if [ "$status" -ne 0 ]; then
     echo "--- logs (last 80 lines per service)" >&2
     compose logs --no-color --tail=80 >&2 || true
+    for service in exit-node exit-node-2 client; do
+      echo "--- $service packet filter rules" >&2
+      ts "$service" debug localapi debug-packet-filter-rules >&2 2>&1 || true
+    done
   fi
   echo "--- cleanup: project $project"
   compose down --volumes --remove-orphans --timeout 5 >/dev/null 2>&1 || status=1
@@ -101,7 +110,7 @@ wait_exit_option() {
   fail "the client never saw $ip as an exit node option"
 }
 
-echo "--- project $project, internet $INTERNET_SUBNET, exit node $EXIT_INTERNET_IP, echo $ECHO_IP"
+echo "--- project $project, uplink $UPLINK_SUBNET (exit node $EXIT_UPLINK_IP), internet $INTERNET_SUBNET (echo $ECHO_IP)"
 
 python3 -I "$here/make_policy.py" "$root/policy/notte.hujson" "$POLICY_DIR"
 echo "--- headscale policy: policy/notte.hujson with tagOwners autogroup:admin -> admin@"
@@ -119,12 +128,16 @@ EXIT_AUTHKEY="$(hs preauthkeys create --reusable --tags tag:notte-exit --expirat
 SESSION_AUTHKEY="$(hs preauthkeys create --ephemeral --tags tag:notte --expiration 1h -o json | jq -er .key)"
 export EXIT_AUTHKEY SESSION_AUTHKEY
 
-echo "--- start the exit nodes, the session client, the listeners and the echo server"
-compose up -d exit-node exit-node-2 client exit-node-listener client-listener echo
+echo "--- start the exit nodes, the session client, the listeners, the router and the echo server"
+compose up -d exit-node exit-node-2 client exit-node-listener client-listener router echo-net echo
 for service in exit-node exit-node-2 client; do
   wait_running "$service"
 done
 pass "exit-node, exit-node-2 and client joined headscale"
+
+# exit-node reaches the stand-in internet through router. Only that subnet:
+# a default route would let Tailscale try its public bootstrap DNS servers.
+compose exec -T exit-node ip route replace "$INTERNET_SUBNET" via "$ROUTER_UPLINK_IP"
 
 exit1_id="$(ts exit-node status --json | jq -er .Self.ID)"
 exit1_ip="$(ts exit-node ip -4 | tr -d '\r')"
@@ -184,8 +197,8 @@ for _ in $(seq 15); do
   sleep 2
 done
 [ -n "$remote" ] || fail "the client could not reach the echo server through the exit node"
-[ "${remote%:*}" = "$EXIT_INTERNET_IP" ] ||
-  fail "the echo server saw $remote, expected the exit node's address $EXIT_INTERNET_IP"
+[ "${remote%:*}" = "$EXIT_UPLINK_IP" ] ||
+  fail "the echo server saw $remote, expected the exit node's address $EXIT_UPLINK_IP"
 pass "the echo server saw the request from the exit node's address ($remote)"
 
 # Tailnet isolation. The listeners answer locally, and the client and the
