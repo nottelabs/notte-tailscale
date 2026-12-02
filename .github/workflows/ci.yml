@@ -157,8 +157,8 @@ jobs:
             "https://github.com/koalaman/shellcheck/releases/download/v${SHELLCHECK_VERSION}/${archive}"
           echo "${SHELLCHECK_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xJf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
-      - name: shellcheck
-        run: '"$RUNNER_TEMP/shellcheck-v${SHELLCHECK_VERSION}/shellcheck" scripts/*.sh'
+      - name: shellcheck (every tracked *.sh file)
+        run: git ls-files -z '*.sh' | xargs -0 "$RUNNER_TEMP/shellcheck-v${SHELLCHECK_VERSION}/shellcheck"
 
   links:
     runs-on: ubuntu-latest

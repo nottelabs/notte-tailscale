@@ -1,0 +1,56 @@
+name: scorecard
+
+# OpenSSF Scorecard: https://github.com/ossf/scorecard
+# While the repository is private the results are kept as a run artifact.
+# Once it is public they are also published (badge and API) and uploaded to
+# code scanning. Publishing restricts this workflow: no workflow or job env,
+# and only the actions listed in the scorecard-action README.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+  # Runs on pull requests that change this workflow, without publishing.
+  pull_request:
+    paths: [.github/workflows/scorecard.yml]
+
+permissions: {}
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  analysis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+      issues: read
+      pull-requests: read
+      # Code scanning upload and publishing, used only when public.
+      security-events: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ossf/scorecard-action@fa7117db83c52d787ae5a89f350999701505d78e # v2.5.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: ${{ github.event_name != 'pull_request' && github.event.repository.private == false }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard-results
+          path: results.sarif
+          retention-days: 5
+      - uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        if: github.event_name != 'pull_request' && github.event.repository.private == false
+        with:
+          sarif_file: results.sarif
+          category: scorecard

@@ -32,3 +32,14 @@ updates:
     groups:
       docker:
         patterns: ["*"]
+
+  # Images of the headscale integration test.
+  - package-ecosystem: docker-compose
+    directory: /tests/integration
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      docker-compose:
+        patterns: ["*"]
