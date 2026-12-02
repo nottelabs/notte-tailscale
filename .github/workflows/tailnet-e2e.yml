@@ -21,8 +21,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The tailscale-test environment only allows the main branch, so a dispatch
+  # from any other ref is rejected before the tailnet job starts. This job has
+  # no environment and says why, instead of an environment protection error.
+  main-only:
+    name: main only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: check the ref is main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::tailnet-e2e only runs on main: the tailscale-test environment allows the main branch only. This run is on $REF."
+            exit 1
+          fi
+
   tailnet:
     name: tailnet end to end
+    needs: main-only
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: tailscale-test
