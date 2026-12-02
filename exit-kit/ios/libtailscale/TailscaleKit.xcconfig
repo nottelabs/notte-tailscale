@@ -1,0 +1,7 @@
+// Extra build settings for TailscaleKit.framework, passed to xcodebuild
+// through XCODE_XCCONFIG_FILE by scripts/build-tailscalekit.sh.
+//
+// libresolv: the exit node answers peers' DNS queries with Go's system
+// resolver on iOS (tailscale-patches/ios-exit-node-dns.patch), which calls
+// res_9_nsearch and friends from libresolv.
+OTHER_LDFLAGS = $(inherited) -lresolv

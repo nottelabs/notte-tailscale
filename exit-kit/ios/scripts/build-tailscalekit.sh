@@ -78,7 +78,7 @@ done
   go vet .
 )
 
-(cd "$SRC/swift" && make ios-fat)
+(cd "$SRC/swift" && XCODE_XCCONFIG_FILE="$IOS_DIR/libtailscale/TailscaleKit.xcconfig" make ios-fat)
 
 rm -rf "$BUILD_DIR/TailscaleKit.xcframework"
 cp -R "$SRC/swift/build/Build/Products/Release-iphonefat/TailscaleKit.xcframework" "$BUILD_DIR/"
