@@ -18,6 +18,7 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Runs the Tailscale exit node while the user has sharing turned on.
@@ -33,6 +34,7 @@ class ExitNodeService : Service() {
     // their own thread, one at a time.
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private val stopGeneration = AtomicInteger()
     private var network: NetworkReporter? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -44,12 +46,14 @@ class ExitNodeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_STOP -> {
-                worker.execute { stopNode(leave = false) }
-                return START_NOT_STICKY
-            }
-            ACTION_LEAVE -> {
-                worker.execute { stopNode(leave = true) }
+            ACTION_STOP, ACTION_LEAVE -> {
+                val leave = intent.action == ACTION_LEAVE
+                if (leave) Consent.withdraw(this)
+                cancelPendingStarts()
+                worker.execute {
+                    stopNode(leave)
+                    main.post { stopEverything(startId) }
+                }
                 return START_NOT_STICKY
             }
         }
@@ -66,35 +70,54 @@ class ExitNodeService : Service() {
         goForeground(getString(R.string.notification_starting))
 
         val authKey = intent?.getStringExtra(EXTRA_AUTH_KEY) ?: ""
-        worker.execute { startNode(authKey) }
+        val generation = stopGeneration.get()
+        worker.execute { startNode(authKey, startId, generation) }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        cancelPendingStarts()
         worker.execute { stopNode(leave = false) }
         worker.shutdown()
         super.onDestroy()
     }
 
-    private fun startNode(authKey: String) {
+    private fun cancelPendingStarts() {
+        stopGeneration.incrementAndGet()
+        node(this).cancelStart()
+    }
+
+    private fun startNode(authKey: String, startId: Int, generation: Int) {
+        if (generation != stopGeneration.get()) return
         val node = node(this)
-        if (node.current().state == exitnode.Exitnode.StateRunning) return
+        if (network != null) {
+            publish(node.current())
+            return
+        }
         if (authKey.isEmpty() && !node.hasState()) {
             publish(errorStatus(getString(R.string.main_need_key)))
-            main.post { stopEverything() }
+            main.post { stopEverything(startId) }
             return
         }
         val reporter = NetworkReporter(this) { iface -> node.networkChanged(iface) }
         reporter.start()
         network = reporter
         try {
-            node.start(authKey) { status -> publish(status) }
+            node.start(authKey) { status ->
+                // Stop may arrive just before Go installs the cancellation hook.
+                if (generation != stopGeneration.get()) {
+                    node.cancelStart()
+                } else {
+                    publish(status)
+                }
+            }
         } catch (e: Exception) {
-            Log.w(TAG, "start failed", e)
             reporter.stop()
             network = null
-            // The status listener already reported the error.
-            main.post { stopEverything() }
+            if (generation == stopGeneration.get()) {
+                Log.w(TAG, "start failed", e)
+                main.post { stopEverything(startId) }
+            }
         }
     }
 
@@ -107,14 +130,13 @@ class ExitNodeService : Service() {
         } catch (e: Exception) {
             Log.w(TAG, "stop failed", e)
         }
-        if (leave) Consent.withdraw(this)
         publish(node.current())
-        main.post { stopEverything() }
     }
 
-    private fun stopEverything() {
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+    private fun stopEverything(startId: Int) {
+        if (stopSelfResult(startId)) {
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        }
     }
 
     private fun publish(status: exitnode.Status) {
@@ -207,7 +229,11 @@ class ExitNodeService : Service() {
                 instance ?: exitnode.Exitnode.newNode(
                     File(context.filesDir, "tailscale").path,
                     HOSTNAME,
-                ).also { instance = it }
+                ).also {
+                    val controlUrl = context.getString(R.string.exit_node_control_url)
+                    if (controlUrl.isNotEmpty()) it.setControlURL(controlUrl)
+                    instance = it
+                }
             }
 
         /**

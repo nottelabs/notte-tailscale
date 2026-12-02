@@ -27,7 +27,7 @@ object Consent {
     }
 
     fun withdraw(context: Context) {
-        prefs(context).edit { clear() }
+        prefs(context).edit(commit = true) { clear() }
     }
 
     private fun prefs(context: Context) =

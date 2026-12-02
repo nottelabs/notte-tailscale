@@ -1,8 +1,13 @@
 package exitnode
 
 import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -60,6 +65,47 @@ func TestStopBeforeStartIsANoOp(t *testing.T) {
 	}
 	if got := node.Current(); *got != (Status{}) {
 		t.Fatalf("status after Stop before Start = %+v; want none", got)
+	}
+}
+
+func TestCancelPendingStart(t *testing.T) {
+	requested := make(chan struct{})
+	var once sync.Once
+	control := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		once.Do(func() { close(requested) })
+		select {
+		case <-r.Context().Done():
+		case <-t.Context().Done():
+		}
+	}))
+	t.Cleanup(control.Close)
+
+	node := NewNode(filepath.Join(t.TempDir(), "exit"), "phone")
+	node.SetControlURL(control.URL)
+	finished := make(chan error, 1)
+	go func() { finished <- node.Start(testAuthKey, nil) }()
+	t.Cleanup(node.CancelStart)
+
+	select {
+	case <-requested:
+	case <-time.After(5 * time.Second):
+		node.CancelStart()
+		t.Fatal("node did not contact the coordination server")
+	}
+	node.CancelStart()
+	select {
+	case err := <-finished:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("Start returned %v after cancellation, want context.Canceled", err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Start did not return after cancellation")
+	}
+	if status := node.Current(); status.State != StateStopped || status.Error != "" {
+		t.Fatalf("status after canceling Start = %+v, want Stopped with no error", status)
+	}
+	if node.HasState() {
+		t.Fatal("an enrollment canceled before login must still require an auth key")
 	}
 }
 

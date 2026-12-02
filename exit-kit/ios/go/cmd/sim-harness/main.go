@@ -50,6 +50,7 @@ import (
 func main() {
 	listen := flag.String("listen", "127.0.0.1:8977", "address for the test coordination server")
 	authKey := flag.String("authkey", "tskey-auth-local-simulator", "auth key the coordination server accepts")
+	allowKeyless := flag.Bool("allow-keyless-restarts", false, "let previously enrolled test nodes reconnect without an auth key")
 	exitHostname := flag.String("exit-hostname", "notte-exit-sim", "hostname of the app's node")
 	urls := flag.String("url", "https://example.com/,https://www.cloudflare.com/cdn-cgi/trace", "comma-separated URLs to fetch through the exit node")
 	repeat := flag.Duration("repeat", 0, "if set, fetch the URLs again at this interval until interrupted")
@@ -79,8 +80,12 @@ func main() {
 		// own resolver (ios/libtailscale/tailscale-patches).
 		DNSConfig:      &tailcfg.DNSConfig{Proxied: true},
 		MagicDNSDomain: "sim.ts.net",
-		RequireAuthKey: *authKey,
 		Logf:           logf,
+	}
+	// Test control otherwise checks the key on every registration, including
+	// reconnects with a saved node key. The harness only uses test credentials.
+	if !*allowKeyless {
+		control.RequireAuthKey = *authKey
 	}
 	ln, err := net.Listen("tcp", *listen)
 	if err != nil {
