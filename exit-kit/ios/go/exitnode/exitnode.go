@@ -26,6 +26,10 @@ type ExitNode struct {
 	// 15 second timeout; tests replace it.
 	Dial DialFunc
 
+	// HasRoute reports whether the device has a route to dst. New sets
+	// hasRoute; tests replace it. Nil skips the check.
+	HasRoute func(dst netip.AddrPort) bool
+
 	mu         sync.Mutex
 	unregister func() // non-nil while the fallback handler is registered
 
@@ -43,7 +47,7 @@ type Stats struct {
 	Active   int64 `json:"active"`   // connections open now
 	Accepted int64 `json:"accepted"` // connections handed to Dial
 	Refused  int64 `json:"refused"`  // destinations outside the policy
-	Failed   int64 `json:"failed"`   // Dial errors
+	Failed   int64 `json:"failed"`   // no route to the destination, or Dial errors
 	BytesIn  int64 `json:"bytesIn"`  // peer to destination
 	BytesOut int64 `json:"bytesOut"` // destination to peer
 }
@@ -52,7 +56,20 @@ type Stats struct {
 // before Enable is called.
 func New(srv *tsnet.Server) *ExitNode {
 	d := &net.Dialer{Timeout: 15 * time.Second, KeepAlive: 30 * time.Second}
-	return &ExitNode{srv: srv, Dial: d.DialContext}
+	return &ExitNode{srv: srv, Dial: d.DialContext, HasRoute: hasRoute}
+}
+
+// hasRoute reports whether the device has a route to dst, without sending
+// anything: connecting a UDP socket only looks up the route. It fails at
+// once for an IPv6 destination on a network without IPv6, or an IPv4 one
+// on an IPv6-only network.
+func hasRoute(dst netip.AddrPort) bool {
+	c, err := net.DialUDP("udp", nil, net.UDPAddrFromAddrPort(dst))
+	if err != nil {
+		return false
+	}
+	c.Close()
+	return true
 }
 
 // Enable starts forwarding and advertises the exit routes 0.0.0.0/0 and
@@ -115,6 +132,17 @@ func (e *ExitNode) advertise(ctx context.Context, routes []netip.Prefix) error {
 func (e *ExitNode) handle(src, dst netip.AddrPort) (func(net.Conn), bool) {
 	if !allowed(dst.Addr()) {
 		e.refused.Add(1)
+		return nil, true // reset
+	}
+	// The peer's handshake completes before forward dials, so a dial that
+	// fails shows up to the peer as a reset after connecting, and it does
+	// not try another address. Catch the common case here, no route for
+	// the address family, and reset the attempt itself, so a peer that
+	// tried IPv6 on a phone without IPv6 falls back to IPv4. This must stay
+	// fast: tsnet calls the handler with its server lock held, so it must
+	// not dial.
+	if e.HasRoute != nil && !e.HasRoute(dst) {
+		e.failed.Add(1)
 		return nil, true // reset
 	}
 	e.accepted.Add(1)

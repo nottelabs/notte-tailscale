@@ -69,6 +69,32 @@ func TestHandleAcceptsPublicDestination(t *testing.T) {
 	}
 }
 
+// With no route to the destination's address family, handle resets the
+// connection attempt instead of accepting it, so the peer can try another
+// address (IPv4 after IPv6, for example). It does not dial.
+func TestHandleNoRouteResets(t *testing.T) {
+	e := &ExitNode{
+		Dial: func(context.Context, string, string) (net.Conn, error) {
+			t.Error("Dial called without a route")
+			return nil, errors.New("unexpected dial")
+		},
+		HasRoute: func(netip.AddrPort) bool { return false },
+	}
+	h, intercept := e.handle(netip.MustParseAddrPort("100.64.0.2:51000"), netip.MustParseAddrPort("[2606:4700:4700::1111]:443"))
+	if h != nil || !intercept {
+		t.Fatalf("handle = (handler %v, intercept %v); want a reset", h != nil, intercept)
+	}
+	if st := e.Stats(); st.Failed != 1 || st.Accepted != 0 {
+		t.Fatalf("stats = %+v; want 1 failed, 0 accepted", st)
+	}
+}
+
+func TestHasRouteLoopback(t *testing.T) {
+	if !hasRoute(netip.MustParseAddrPort("127.0.0.1:443")) {
+		t.Fatal("hasRoute(127.0.0.1) = false; want true")
+	}
+}
+
 // A dial failure counts as Failed and closes the peer's connection instead
 // of leaving it hanging.
 func TestForwardDialFailureClosesPeer(t *testing.T) {
