@@ -156,7 +156,7 @@ terraform -chdir=terraform/examples/basic init -backend=false && terraform -chdi
 ./scripts/check-policy.sh
 tflint --init --config "$PWD/.tflint.hcl"
 tflint --chdir terraform --recursive --config "$PWD/.tflint.hcl"
-shellcheck scripts/*.sh
+git ls-files -z '*.sh' | xargs -0 shellcheck
 actionlint
 zizmor .
 lychee --offline --include-fragments './**/README.md'
