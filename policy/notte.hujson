@@ -1,0 +1,65 @@
+// Tailscale policy for running Notte browser sessions through your own exit nodes.
+//
+// This file holds only the parts Notte needs. If your tailnet already has a
+// policy, merge each section below into the section of the same name in your
+// existing policy (Access controls tab of the admin console). Do not replace
+// your policy with this file unless the tailnet is used only for Notte.
+//
+// Two tags:
+//   tag:notte       Notte browser sessions. Each running session joins your
+//                   tailnet as an ephemeral device with this tag, using the
+//                   OAuth client you connect in the Notte console.
+//   tag:notte-exit  Devices that sessions may use as exit nodes: a server with
+//                   a fixed public IP, or your end users' own devices.
+{
+	// Who may apply each tag. "autogroup:admin" means tailnet admins.
+	// The Notte session OAuth client must carry tag:notte and nothing else.
+	// Devices get tag:notte-exit from a tagged auth key (see terraform/) or
+	// when an admin tags them in the Machines page.
+	"tagOwners": {
+		"tag:notte":      ["autogroup:admin"],
+		"tag:notte-exit": ["autogroup:admin"],
+	},
+
+	// Approve exit nodes automatically when a tag:notte-exit device advertises
+	// itself as one. Tailscale applies this only when it first receives the
+	// advertisement, so tag the device before turning on "Run as exit node".
+	// Without it, an admin approves each device in Machines > Edit route settings.
+	"autoApprovers": {
+		"exitNode": ["tag:notte-exit"],
+	},
+
+	"grants": [
+		// Notte sessions may send public internet traffic through
+		// tag:notte-exit devices, and only through those ("via"). The
+		// destination autogroup:internet covers public addresses only, so this
+		// grant does not let a session reach the exit device itself, the
+		// network it sits on, or any other device in your tailnet.
+		{
+			"src": ["tag:notte"],
+			"dst": ["autogroup:internet"],
+			"via": ["tag:notte-exit"],
+			"ip":  ["*"],
+		},
+		// Nothing grants tag:notte-exit as a source, so exit devices cannot
+		// open connections to each other or to the rest of your tailnet.
+		// Tailscale denies everything that no grant allows. Check that your
+		// existing policy has no broad rule such as "src": ["*"] or
+		// "dst": ["*"] that would reach these tags; the tests below fail if it does.
+	],
+
+	// Tailscale rejects a policy change when one of these tests fails.
+	// Port 22 stands for any port: the point is that no connection is allowed.
+	"tests": [
+		// An exit device cannot reach another exit device.
+		{
+			"src":  "tag:notte-exit",
+			"deny": ["tag:notte-exit:22"],
+		},
+		// A Notte session cannot connect to an exit device directly.
+		{
+			"src":  "tag:notte",
+			"deny": ["tag:notte-exit:22"],
+		},
+	],
+}

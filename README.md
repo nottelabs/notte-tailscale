@@ -1,0 +1,129 @@
+# Notte sessions through your Tailscale exit nodes
+
+Run [Notte](https://notte.cc) browser sessions whose public traffic leaves from devices you control, using [Tailscale exit nodes](https://tailscale.com/kb/1103/exit-nodes). Sites then see the exit device's IP address instead of Notte's network.
+
+This repository has what you need to set that up:
+
+| Path | What it is |
+| --- | --- |
+| [`policy/notte.hujson`](policy/notte.hujson) | The Tailscale policy sections Notte needs, with comments. |
+| [`terraform/`](terraform/) | A Terraform module that applies the policy and creates an auth key for exit devices. |
+| [`exit-node/`](exit-node/) | A Docker image and compose file for a server exit node with a fixed public IP. |
+
+Notte's side is documented in [Proxies: Tailscale](https://docs.notte.cc/features/sessions/proxies#tailscale-tsnet-proxies).
+
+## How it works
+
+Each Notte session that uses Tailscale joins your tailnet as an ephemeral device tagged `tag:notte`. It joins with a Tailscale OAuth client that you connect once in the Notte console. With `exit_node` set, the session sends its public traffic through that one device.
+
+There are two common setups:
+
+- **One exit node per end user.** Each of your users runs Tailscale on their own computer or phone and turns on "Run as exit node". When you start a session for a user, you name that user's device. Sites see the user's own connection.
+- **A server exit node with a fixed IP.** One machine with a fixed public IP runs the image in `exit-node/`. Every session that names it leaves from that IP, which helps with sites that allowlist your IP.
+
+You can run both in the same tailnet. Both kinds of exit device get the tag `tag:notte-exit`.
+
+## Setup
+
+### 1. Apply the policy
+
+The policy:
+
+- defines `tag:notte` (sessions) and `tag:notte-exit` (exit devices),
+- approves `tag:notte-exit` devices as exit nodes automatically,
+- lets `tag:notte` reach the public internet only through `tag:notte-exit` devices,
+- gives `tag:notte-exit` no access to anything, so exit devices cannot reach each other or the rest of your tailnet,
+- adds tests that make Tailscale reject the policy if another rule opens a path between sessions and exit devices, or between exit devices.
+
+Apply it one of two ways:
+
+- **By hand.** Open the [Access controls](https://login.tailscale.com/admin/acls/file) page and merge each section of [`policy/notte.hujson`](policy/notte.hujson) into the section of the same name in your policy.
+- **With Terraform.** See [`terraform/README.md`](terraform/README.md).
+
+Tailscale's default policy lets every device reach every other device (`"src": ["*"], "dst": ["*"]`). The tests reject the merged policy until you replace that rule with narrower ones, because it would let exit devices, which may be your users' personal devices, reach each other. Rules that name `autogroup:member` as the source do not cover tagged devices, but they do let your members reach exit devices; narrow them if that matters to you.
+
+### 2. Create the Notte session OAuth client
+
+In the Tailscale admin console, under **Settings > Trust credentials**, create an OAuth client:
+
+- scope: `auth_keys`, with write access,
+- tags: `tag:notte` only.
+
+Any other tag on this client makes Notte sessions fail to join. Then open **[Settings > Integrations](https://console.notte.cc/settings/integrations)** in the Notte console and add the client ID and secret. You can also pass them per session instead (see the Notte docs).
+
+This is not the client Terraform uses. Keep them separate: the session client only needs to create `tag:notte` keys.
+
+### 3. Enroll exit devices
+
+**Server with a fixed IP.** On the server, with Docker installed:
+
+```sh
+cd exit-node
+cp .env.example .env   # set TS_AUTHKEY to an auth key that carries tag:notte-exit
+docker compose up -d --build
+```
+
+Get the auth key from Terraform (`terraform output -raw exit_auth_key`) or create one in **Settings > Keys** with the tag `tag:notte-exit`. The node keeps its identity in a Docker volume, so it stays the same device across restarts. Publish UDP port 41641 on the server's firewall for direct connections; without it Tailscale still works through its relays, more slowly. See [`exit-node/README.md`](exit-node/README.md).
+
+**End-user devices.** Each user installs Tailscale and joins your tailnet, then:
+
+1. The device gets `tag:notte-exit`. On a computer, the user can join with the CLI and an auth key that carries the tag: `tailscale up --auth-key=<key> --advertise-exit-node`. In the apps, an admin can tag a signed-in device in the **Machines** page (**Edit ACL tags**). Tagging a device detaches it from the user's identity, and key expiry is off by default for tagged devices.
+2. The user turns on **Run as exit node** in the Tailscale app (on Linux: `sudo tailscale set --advertise-exit-node`, with IP forwarding on).
+
+Tag the device before step 2. Tailscale approves an exit node automatically only when it first sees the advertisement; a device advertised before it had the tag needs approval in **Machines > Edit route settings > Use as exit node**.
+
+### 4. Store each user's stable node ID
+
+Every Tailscale device has a stable node ID, such as `nAbCd1EfGh11CNTRL`, that does not change when the device is renamed. Record it for each user when they enroll their device, and use it as `exit_node`. Hostnames can collide; a name that matches more than one device makes the session fail to start.
+
+Find the ID:
+
+- in `terraform output exit_devices`,
+- in the Tailscale API, as `nodeId` in [`GET /api/v2/tailnet/-/devices`](https://tailscale.com/api#tag/devices/get/tailnet/{tailnet}/devices),
+- on the device itself, as `Self.ID` in `tailscale status --json`.
+
+`exit_node` also accepts the device's hostname, MagicDNS name or Tailscale IP.
+
+### 5. Start a session for a user
+
+Python, with the [Notte SDK](https://github.com/nottelabs/notte) (`pip install notte-sdk`, and `NOTTE_API_KEY` set):
+
+```python
+from notte_sdk import NotteClient
+from notte_sdk.types import ProxySettings, TailnetProxy
+
+client = NotteClient()
+
+# The stable node ID you stored for this user's device
+exit_node = "nAbCd1EfGh11CNTRL"
+
+# No credentials: uses the Tailscale OAuth client connected to your workspace
+proxies: list[ProxySettings] = [TailnetProxy(exit_node=exit_node)]
+with client.Session(proxies=proxies) as session:
+    session.execute(type="goto", url="https://api.ipify.org")
+    print(session.scrape())  # the exit device's public IP
+```
+
+REST:
+
+```sh
+curl -X POST https://api.notte.cc/sessions/start \
+  -H "Authorization: Bearer $NOTTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"proxies": [{"type": "tailnet", "exit_node": "nAbCd1EfGh11CNTRL"}]}'
+```
+
+The answer's `session_id` names the session. Stop it with `DELETE https://api.notte.cc/sessions/{session_id}/stop`.
+
+## Limits
+
+- **Devices on your Tailscale plan.** Each running session is one ephemeral device in your tailnet, on top of your exit devices. Check that your plan's device limit covers your exit devices plus the sessions you run at once.
+- **An offline exit fails the start.** If the device is offline, not found, or not usable as an exit node, the session start fails with an error that says which, and the session is not created. Notte does not fall back to its own network. Retry later or pick another device.
+- **No failover during a session.** If the exit device goes offline while the session runs, the session loses its connection. It does not move to another exit.
+- **End-user devices must stay online.** A phone or laptop exit only works while the device is awake, connected, and running Tailscale with "Run as exit node" on. Phones may stop Tailscale in the background or on low battery.
+- **Any session can use any exit device.** The policy lets every `tag:notte` session use every `tag:notte-exit` device. Your application picks the right device for each user by passing that user's node ID.
+- **One exit per session.** A session uses a single exit node for its whole life.
+
+## License
+
+[MIT](LICENSE)

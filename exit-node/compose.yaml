@@ -1,0 +1,35 @@
+# Run on a machine whose public IP you want Notte sessions to exit from.
+#
+#   cp .env.example .env    # then set TS_AUTHKEY
+#   docker compose up -d --build
+#
+# Public traffic from sessions that use this exit node leaves from this
+# machine's public IP.
+services:
+  exit-node:
+    build: .
+    image: notte-tailscale-exit-node:local
+    container_name: notte-exit-node
+    hostname: ${TS_HOSTNAME:-notte-exit}
+    restart: unless-stopped
+    environment:
+      # Auth key with the exit tag, from terraform/ or the admin console.
+      # Only used for the first login; the node then runs from its saved state.
+      TS_AUTHKEY: ${TS_AUTHKEY:?set TS_AUTHKEY in .env}
+      TS_HOSTNAME: ${TS_HOSTNAME:-notte-exit}
+      TS_EXTRA_ARGS: --advertise-exit-node --advertise-tags=${EXIT_TAG:-tag:notte-exit}
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    # Forward packets for other tailnet devices.
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.forwarding: "1"
+    ports:
+      - "41641:41641/udp"
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+
+volumes:
+  tailscale-state:

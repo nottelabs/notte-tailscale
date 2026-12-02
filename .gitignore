@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+# Lock file of the reusable module; the example keeps its own.
+/terraform/.terraform.lock.hcl
+.env
