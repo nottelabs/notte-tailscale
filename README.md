@@ -131,7 +131,7 @@ Check the Notte docs for which of these steps Notte runs for you. Each step is a
 
 ## Exit node in your own app
 
-[`exit-kit/`](exit-kit) has sample code for running the exit node inside your own iOS or Android app, so sessions browse from your users' own connections, plus app review guides. None of it has run on a real phone yet.
+[`exit-kit/`](exit-kit) has sample code for running the exit node inside your own iOS or Android app, so sessions browse from your users' own connections, plus app review guides. The iOS kit has been tested on a real iPhone on cellular, with Notte sessions browsing through it, in the app and always-on; the Android sample has not run on a real phone yet.
 
 ## Limits
 
