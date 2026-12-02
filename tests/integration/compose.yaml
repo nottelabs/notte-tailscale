@@ -1,0 +1,179 @@
+# End-to-end test of the exit node setup against headscale, the open-source
+# Tailscale control server. Start it with run.sh, which sets the variables
+# below, creates the auth keys, runs the checks and removes everything.
+#
+# Networks (all internal: no route to the real internet):
+#   tailnet   headscale and every Tailscale device. Devices reach headscale
+#             and each other here.
+#   uplink    exit-node's connection to the stand-in internet, through router
+#             (198.51.100.0/24, documentation address space).
+#   internet  the stand-in internet with the echo server (203.0.113.0/24,
+#             also documentation space). Only router joins it and uplink, so
+#             a session reaches the echo server only through exit-node.
+# The echo server is one hop away from exit-node because Tailscale exit nodes
+# do not forward to networks they are directly attached to. run.sh gives
+# exit-node a route to the internet subnet through router once it has joined;
+# it gets no default route, so nothing else outside the test is reachable.
+
+x-tailscale-env: &tailscale-env
+  TS_USERSPACE: "false"
+  TS_STATE_DIR: /var/lib/tailscale
+  TS_AUTH_ONCE: "true"
+  TS_ACCEPT_DNS: "false"
+  # The embedded DERP server in headscale speaks plain HTTP.
+  TS_DEBUG_USE_DERP_HTTP: "true"
+  # Do not send logs to Tailscale.
+  TS_NO_LOGS_NO_SUPPORT: "true"
+  # Tailscale picks legacy iptables by default, which fails on hosts that
+  # do not load the legacy modules (GitHub's Ubuntu runners among them), and
+  # then installs no forwarding or NAT rules. nftables works on both.
+  TS_DEBUG_FIREWALL_MODE: nftables
+
+services:
+  headscale:
+    image: headscale/headscale:v0.29.7@sha256:11f81665e842809db9fe3006a38c56a66e968baa5abd4bac498e86445572b970
+    command: ["serve"]
+    volumes:
+      - ./headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ${POLICY_DIR:?run tests/integration/run.sh}:/etc/headscale/policy:ro
+      - headscale-data:/var/lib/headscale
+    tmpfs:
+      - /var/run/headscale
+    networks:
+      - tailnet
+    healthcheck:
+      test: ["CMD", "/ko-app/headscale", "health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # The exit node image from exit-node/, built as is. The environment below
+  # sets everything the test depends on rather than relying on the image's
+  # defaults. Two differences from a real deployment: the login server, and
+  # no --advertise-tags, because headscale rejects any advertised tag from a
+  # device that joins with a preauth key (the tag comes from the key).
+  exit-node:
+    build: ../../exit-node
+    image: ${EXIT_IMAGE:?run tests/integration/run.sh}
+    hostname: notte-exit
+    environment:
+      <<: *tailscale-env
+      TS_AUTHKEY: ${EXIT_AUTHKEY:-}
+      TS_HOSTNAME: notte-exit
+      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-exit-node
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.forwarding: "1"
+    volumes:
+      - exit-node-state:/var/lib/tailscale
+    networks:
+      tailnet: {}
+      uplink:
+        ipv4_address: ${EXIT_UPLINK_IP:?run tests/integration/run.sh}
+
+  # A second exit device, for example another user's laptop.
+  exit-node-2:
+    image: ${EXIT_IMAGE:?run tests/integration/run.sh}
+    hostname: notte-exit-2
+    environment:
+      <<: *tailscale-env
+      TS_AUTHKEY: ${EXIT_AUTHKEY:-}
+      TS_HOSTNAME: notte-exit-2
+      TS_EXTRA_ARGS: --login-server=http://headscale:8080 --advertise-exit-node
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.forwarding: "1"
+    volumes:
+      - exit-node-2-state:/var/lib/tailscale
+    networks:
+      - tailnet
+
+  # Plays the Notte session: an ephemeral tag:notte device. The tag comes
+  # from its auth key.
+  client:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    hostname: notte-session
+    environment:
+      <<: *tailscale-env
+      TS_AUTHKEY: ${SESSION_AUTHKEY:-}
+      TS_HOSTNAME: notte-session
+      TS_STATE_DIR: ""
+      TS_EXTRA_ARGS: --login-server=http://headscale:8080
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - tailnet
+
+  # Listeners on port 8080 inside the exit node's and the client's network
+  # namespaces, so a refused connection is the policy at work and not a
+  # closed port.
+  exit-node-listener:
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+    command: ["--port", "8080"]
+    network_mode: service:exit-node
+
+  client-listener:
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+    command: ["--port", "8080"]
+    network_mode: service:client
+
+  # A plain IP router between uplink and internet, without NAT, so the echo
+  # server sees exit-node's own address.
+  router:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    entrypoint: ["tail", "-f", "/dev/null"]
+    init: true
+    sysctls:
+      net.ipv4.ip_forward: "1"
+    networks:
+      uplink:
+        ipv4_address: ${ROUTER_UPLINK_IP:?run tests/integration/run.sh}
+      internet:
+        ipv4_address: ${ROUTER_INTERNET_IP:?run tests/integration/run.sh}
+
+  # The echo server's network namespace, with a default route through router.
+  echo-net:
+    image: tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+    entrypoint: ["sh", "-c", "ip route replace default via \"$$GATEWAY\" && exec tail -f /dev/null"]
+    environment:
+      GATEWAY: ${ROUTER_INTERNET_IP:?run tests/integration/run.sh}
+    cap_add:
+      - NET_ADMIN
+    init: true
+    networks:
+      internet:
+        ipv4_address: ${ECHO_IP:?run tests/integration/run.sh}
+
+  # A public website: answers with the address the request came from.
+  echo:
+    image: traefik/whoami:v1.12.0@sha256:c4717a8d1f0134a7444e24f881160e033991f23027c6c5a9a3f8fd22e70d1d44
+    network_mode: service:echo-net
+
+networks:
+  tailnet:
+    internal: true
+  uplink:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${UPLINK_SUBNET:?run tests/integration/run.sh}
+  internet:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${INTERNET_SUBNET:?run tests/integration/run.sh}
+
+volumes:
+  headscale-data:
+  exit-node-state:
+  exit-node-2-state:

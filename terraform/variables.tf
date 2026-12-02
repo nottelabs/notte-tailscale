@@ -38,8 +38,8 @@ variable "base_policy" {
   default     = "{}"
 
   validation {
-    condition     = can(jsondecode(var.base_policy))
-    error_message = "base_policy must be plain JSON. Convert a HuJSON policy with `hujsonfmt -s`."
+    condition     = can(keys(jsondecode(var.base_policy)))
+    error_message = "base_policy must be a plain JSON object. Convert a HuJSON policy with `hujsonfmt -s`."
   }
 }
 
