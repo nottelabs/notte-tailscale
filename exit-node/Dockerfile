@@ -40,5 +40,6 @@ EXPOSE 41641/udp
 # containerboot handles SIGTERM: it stops tailscaled and exits 0.
 STOPSIGNAL SIGTERM
 
+# busybox wget exits 1 on a non-2xx answer or no answer: unhealthy.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-  CMD wget -q -O /dev/null http://127.0.0.1:9002/healthz || exit 1
+  CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9002/healthz"]

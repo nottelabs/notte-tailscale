@@ -79,6 +79,14 @@ done
 [ "$code" = "503" ] || fail "health endpoint returned '${code:-nothing}', want 503"
 echo "ok: health endpoint answers 503 before login"
 
+# The image's HEALTHCHECK command reports unhealthy (exit 1) before login.
+mapfile -t check < <(docker inspect -f '{{range $i, $a := .Config.Healthcheck.Test}}{{if $i}}{{$a}}{{"\n"}}{{end}}{{end}}' "$name" | sed '/^$/d')
+[ "${#check[@]}" -gt 0 ] || fail "image has no HEALTHCHECK"
+rc=0
+docker exec "$name" "${check[@]}" >/dev/null 2>&1 || rc=$?
+[ "$rc" = "1" ] || fail "HEALTHCHECK command exited $rc before login, want 1"
+echo "ok: HEALTHCHECK command reports unhealthy before login"
+
 # Graceful stop: SIGTERM, exit code 0, well before docker's SIGKILL.
 start=$(date +%s)
 docker stop --time 30 "$name" >/dev/null
