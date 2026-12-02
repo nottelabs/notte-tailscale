@@ -112,27 +112,36 @@ func (e *ExitNode) advertise(ctx context.Context, routes []netip.Prefix) error {
 // handle is the tsnet fallback TCP handler. tsnet calls it for every
 // inbound TCP flow that no listener claims, so the destination check
 // comes first.
+//
+// It dials the destination before accepting the peer's connection, as
+// Tailscale's own forwarding does: the peer's handshake completes only
+// when the destination answered, and otherwise gets a reset. A peer that
+// tries an IPv6 address from a phone without IPv6 then fails at once and
+// falls back to IPv4, instead of seeing a connection that resets on its
+// first read. tsnet runs each call in its own goroutine and caps how many
+// are in flight, so the dial can block here.
 func (e *ExitNode) handle(src, dst netip.AddrPort) (func(net.Conn), bool) {
 	if !allowed(dst.Addr()) {
 		e.refused.Add(1)
 		return nil, true // reset
 	}
 	e.accepted.Add(1)
-	return func(client net.Conn) { e.forward(client, dst) }, true
-}
-
-func (e *ExitNode) forward(client net.Conn, dst netip.AddrPort) {
-	e.active.Add(1)
-	defer e.active.Add(-1)
-	defer client.Close()
-
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	upstream, err := e.Dial(ctx, "tcp", dst.String())
 	cancel()
 	if err != nil {
 		e.failed.Add(1)
-		return
+		return nil, true // reset
 	}
+	return func(client net.Conn) { e.forward(client, upstream) }, true
+}
+
+// forward copies bytes between the peer and the destination until both
+// sides are done, then closes both.
+func (e *ExitNode) forward(client, upstream net.Conn) {
+	e.active.Add(1)
+	defer e.active.Add(-1)
+	defer client.Close()
 	defer upstream.Close()
 
 	var wg sync.WaitGroup

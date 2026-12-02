@@ -7,7 +7,6 @@ import (
 	"io"
 	"net"
 	"net/netip"
-	"os"
 	"testing"
 	"time"
 )
@@ -59,33 +58,39 @@ func TestHandleRefusesNonPublicDestinations(t *testing.T) {
 }
 
 func TestHandleAcceptsPublicDestination(t *testing.T) {
-	e := &ExitNode{}
+	dialed := make(chan string, 1)
+	e := &ExitNode{Dial: func(_ context.Context, network, addr string) (net.Conn, error) {
+		dialed <- network + " " + addr
+		c, s := net.Pipe()
+		t.Cleanup(func() { c.Close(); s.Close() })
+		return c, nil
+	}}
 	h, intercept := e.handle(netip.MustParseAddrPort("100.64.0.2:51000"), netip.MustParseAddrPort("93.184.215.14:443"))
 	if h == nil || !intercept {
 		t.Fatalf("handle(public) = (handler %v, intercept %v); want a handler", h != nil, intercept)
 	}
-	if st := e.Stats(); st.Accepted != 1 || st.Refused != 0 {
+	if got, want := <-dialed, "tcp 93.184.215.14:443"; got != want {
+		t.Fatalf("dialed %q; want %q", got, want)
+	}
+	if st := e.Stats(); st.Accepted != 1 || st.Refused != 0 || st.Failed != 0 {
 		t.Fatalf("stats = %+v; want 1 accepted", st)
 	}
 }
 
-// A dial failure counts as Failed and closes the peer's connection instead
-// of leaving it hanging.
-func TestForwardDialFailureClosesPeer(t *testing.T) {
+// The destination is dialed before the peer's connection is accepted. If
+// the dial fails, handle resets the peer's connection attempt, so the peer
+// can try another address (IPv4 after IPv6, for example), instead of
+// handing it a connection that only fails later.
+func TestHandleDialFailureResets(t *testing.T) {
 	e := &ExitNode{Dial: func(context.Context, string, string) (net.Conn, error) {
 		return nil, errors.New("network unreachable")
 	}}
-	peer, node := tcpPair(t)
-	e.forward(node, netip.MustParseAddrPort("203.0.113.42:443"))
-
-	peer.SetReadDeadline(time.Now().Add(5 * time.Second))
-	if n, err := peer.Read(make([]byte, 1)); err == nil {
-		t.Fatalf("peer read %d bytes; want the connection closed", n)
-	} else if errors.Is(err, os.ErrDeadlineExceeded) {
-		t.Fatal("peer connection left open after the dial failed")
+	h, intercept := e.handle(netip.MustParseAddrPort("100.64.0.2:51000"), netip.MustParseAddrPort("[2606:4700:4700::1111]:443"))
+	if h != nil || !intercept {
+		t.Fatalf("handle = (handler %v, intercept %v); want a reset", h != nil, intercept)
 	}
-	if st := e.Stats(); st.Failed != 1 || st.Active != 0 {
-		t.Fatalf("stats = %+v; want 1 failed, 0 active", st)
+	if st := e.Stats(); st.Accepted != 1 || st.Failed != 1 || st.Active != 0 {
+		t.Fatalf("stats = %+v; want 1 accepted, 1 failed, 0 active", st)
 	}
 }
 
@@ -116,13 +121,17 @@ func TestForwardHalfCloseAndCounters(t *testing.T) {
 		return d.DialContext(ctx, "tcp", up.Addr().String())
 	}}
 
-	peer, node := tcpPair(t)
-	done := make(chan struct{})
-	go func() { defer close(done); e.forward(node, dst) }()
-
+	h, _ := e.handle(netip.MustParseAddrPort("100.64.0.2:51000"), dst)
 	if got, want := <-dialed, "tcp [2606:4700:4700::1111]:443"; got != want {
 		t.Fatalf("dialed %q; want %q", got, want)
 	}
+	if h == nil {
+		t.Fatal("handle returned no handler")
+	}
+
+	peer, node := tcpPair(t)
+	done := make(chan struct{})
+	go func() { defer close(done); h(node) }()
 
 	const req = "GET / HTTP/1.0\r\n\r\n"
 	if _, err := io.WriteString(peer, req); err != nil {
