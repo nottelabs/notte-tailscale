@@ -1,0 +1,67 @@
+name: tailnet-e2e
+
+# Applies the Terraform module to a throwaway Tailscale test tailnet, enrolls
+# an exit node and removes everything again. See tests/tailnet/README.md.
+#
+# Never add pull_request or pull_request_target: this job holds credentials
+# for the test tailnet and must not run code from forks.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1" # Mondays, 05:23 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+# One tailnet, so one run at a time. A new run waits for the running one;
+# a running one is never cancelled, so its cleanup always runs.
+concurrency:
+  group: tailnet-e2e
+  cancel-in-progress: false
+
+jobs:
+  tailnet:
+    name: tailnet end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: tailscale-test
+    permissions:
+      contents: read
+    steps:
+      - name: check secrets
+        env:
+          TAILSCALE_OAUTH_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TAILSCALE_OAUTH_CLIENT_SECRET: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+        run: |
+          missing=0
+          for var in TAILSCALE_OAUTH_CLIENT_ID TAILSCALE_OAUTH_CLIENT_SECRET; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Secret $var is not set in the tailscale-test environment. See tests/tailnet/README.md."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - name: apply, enroll an exit node, check
+        id: run
+        timeout-minutes: 20
+        env:
+          TAILSCALE_OAUTH_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TAILSCALE_OAUTH_CLIENT_SECRET: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+        run: tests/tailnet/run.sh
+      # run.sh cleans up on exit. This catches a run that was killed before
+      # it could (timeout, cancellation).
+      - name: cleanup after a failed or cancelled run
+        if: ${{ always() && (steps.run.outcome == 'failure' || steps.run.outcome == 'cancelled') }}
+        timeout-minutes: 5
+        env:
+          TAILSCALE_OAUTH_CLIENT_ID: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
+          TAILSCALE_OAUTH_CLIENT_SECRET: ${{ secrets.TAILSCALE_OAUTH_CLIENT_SECRET }}
+        run: tests/tailnet/run.sh cleanup
