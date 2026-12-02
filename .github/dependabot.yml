@@ -1,0 +1,34 @@
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directories:
+      - /terraform
+      - /terraform/examples/basic
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      terraform:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directory: /exit-node
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    groups:
+      docker:
+        patterns: ["*"]
