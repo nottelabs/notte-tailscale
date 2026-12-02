@@ -211,10 +211,11 @@ The Go tests (`cd go && go test ./...`) cover the same forwarding with two
 nodes in one process: TCP forwarded to a public address, LAN addresses not
 reachable, the node's own tailnet address refused, no forwarding after
 `Disable`, and forwarding again after a second `Enable`. Tests without a
-tailnet cover the forwarding itself: the destination is dialed before the
-peer's connection is accepted and a failed dial resets it (so a peer can
-fall back from IPv6 to IPv4), a half-closed request still gets its answer,
-and the counters match the bytes moved. They pass with `-race` and run in CI
+tailnet cover the forwarding itself: a destination the device has no route
+to (IPv6 on a network without IPv6) resets the connection attempt so the
+peer can fall back to IPv4, dial failures close the peer's connection, a
+half-closed request still gets its answer, and the counters match the bytes
+moved. They pass with `-race` and run in CI
 ([`tests.yml`](../../.github/workflows/tests.yml)). The Swift tests in
 `NotteExitKit` need `build/TailscaleKit.xcframework` and do not run in CI.
 
