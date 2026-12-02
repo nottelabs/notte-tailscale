@@ -1,0 +1,104 @@
+# End to end on a real tailnet
+
+[`run.sh`](run.sh) applies the Terraform module to a real Tailscale tailnet, enrolls an exit node from the [`exit-node/`](../../exit-node/) image, checks the result through the Tailscale API and Terraform, and removes everything again. [`.github/workflows/tailnet-e2e.yml`](../../.github/workflows/tailnet-e2e.yml) runs it on pushes to `main`, every Monday, and on demand. It never runs on pull requests.
+
+The other test suites never contact Tailscale. This one shows what they cannot: that Tailscale accepts the policy the module writes, including its `tests`, and that the provider's requests work against the real API.
+
+> [!WARNING]
+> Use a tailnet created only for this test. `tailscale_acl` replaces the tailnet's **whole policy file**, and cleanup deletes every device whose hostname starts with `notte-e2e-`. Never give this test credentials for a tailnet that anyone uses.
+
+## What a run does
+
+1. Deletes `notte-e2e-*` devices left by earlier runs.
+2. `terraform apply` of [`main.tf`](main.tf): the module with `manage_policy = true`, `overwrite_existing_policy = true` and [`base-policy.json`](base-policy.json) (one grant, members to their own devices, and no allow-all rule). The provider validates the policy at plan time and Tailscale runs the policy's `tests` when it is saved, so a successful apply means Tailscale accepted the policy and its tests passed. The run then checks that the tailnet's policy is exactly the module's `policy_json`. The apply also creates a single-use exit auth key that expires after an hour.
+3. Builds the image from `exit-node/` and starts it with that key and the hostname `notte-e2e-<run>-exit`.
+4. Checks that the device:
+   - joined, authorized, with `tag:notte-exit` and no other tag (Tailscale API),
+   - advertises `0.0.0.0/0` and `::/0` and both were approved without an admin, by `autoApprovers.exitNode` (Tailscale API),
+   - is listed in `terraform output exit_devices` with its stable node ID, after a `terraform apply -refresh-only`.
+5. Creates an ephemeral, single-use `tag:notte` auth key through the API and starts a second container from the same image as a plain client, `notte-e2e-<run>-session`, standing in for a Notte session. Then:
+   - the session sees the exit device as an exit node option,
+   - the session selects it by its stable node ID (the `ExitNodeID` preference, which Notte sets),
+   - the session reaches `https://1.1.1.1/cdn-cgi/trace` and the address it reports is the exit node's public IP.
+
+   Both containers run on the same machine and share its public IP, so the matching IP alone proves nothing. Before selecting the exit node, the run adds a blackhole route for `1.1.1.1` to the session's routing table and checks that the request fails. With an exit node, Tailscale routes that traffic through `tailscale0` from its own routing table, so the request only succeeds through the exit node.
+6. Cleanup, on success, failure or Ctrl-C: removes the containers and the image, deletes the session key, deletes every `notte-e2e-*` device through the API (the exit device's key is not ephemeral, so it would stay), runs `terraform destroy` (which deletes the exit auth key), and fails if any `notte-e2e-*` device is left. If the job is killed before `run.sh` can clean up, the workflow runs `run.sh cleanup`.
+
+`terraform destroy` leaves the policy in place: the provider does not reset the policy file when `tailscale_acl` is destroyed. The next run overwrites it.
+
+### What it does not prove
+
+- Anything about Notte itself. The session is a plain Tailscale container.
+- `exit-node/compose.yaml`. The run starts the image with `docker run` and the same settings, without the published UDP port, and with `TS_DEBUG_FIREWALL_MODE=nftables` because GitHub's Ubuntu runners do not load the legacy iptables modules Tailscale picks by default.
+- Direct connections, NAT traversal and IPv6. The two devices may talk through a relay.
+- The OAuth clients the module can create (`create_session_oauth_client`, `create_enrollment_oauth_client`). Creating OAuth clients needs broader credentials than this test should hold.
+- `isolation_test_members`: it needs a member's email address.
+
+## Setup
+
+The repository owner does this once.
+
+### 1. Create the test tailnet
+
+Sign up for Tailscale with an identity that has no tailnet yet, for example a dedicated Google account, Microsoft account or GitHub organization. This creates a new tailnet. The free plan is enough.
+
+The tailnet needs no devices. You can join one of your own devices to look at it, but give it a hostname that does not start with `notte-e2e-`.
+
+### 2. Define the tags
+
+An OAuth client can only carry tags that the policy defines. In the new tailnet's [Access controls](https://login.tailscale.com/admin/acls/file) page, add this section to the default policy and save:
+
+```hujson
+"tagOwners": {
+  "tag:notte":      ["autogroup:admin"],
+  "tag:notte-exit": ["autogroup:admin"],
+},
+```
+
+The first run replaces the whole policy with `base-policy.json` plus the Notte sections, which keep both tags.
+
+### 3. Create the OAuth client
+
+In **Settings > Trust credentials**, create an OAuth client with these scopes:
+
+| Scope | Access | Used for |
+| --- | --- | --- |
+| `policy_file` | Write | Write the policy (`tailscale_acl`) and read it back. |
+| `devices:core` | Write | List devices (`exit_devices`), read the exit device, and delete the test devices. Tailscale also requires read access to it with `policy_file`. |
+| `devices:posture_attributes` | Write | Required by Tailscale with `policy_file` write. The test sets no attributes. |
+| `devices:routes` | Read | Check that the exit routes were approved. |
+| `auth_keys` | Write | Create the exit auth key (Terraform) and the ephemeral session key, and delete them. |
+
+Tags: `tag:notte-exit` and `tag:notte`. The client can create auth keys only with its own tags: the exit key carries `tag:notte-exit`, the session key `tag:notte`.
+
+This client is broader than the Terraform client in [`terraform/README.md`](../../terraform/README.md) because it also deletes devices and creates the session key. See Tailscale's [trust credential scopes](https://tailscale.com/docs/reference/trust-credentials#scopes).
+
+### 4. Add the GitHub environment
+
+In the repository's **Settings > Environments**, create the environment `tailscale-test` with two secrets:
+
+| Secret | Value |
+| --- | --- |
+| `TAILSCALE_OAUTH_CLIENT_ID` | The OAuth client's ID. |
+| `TAILSCALE_OAUTH_CLIENT_SECRET` | The OAuth client's secret (`tskey-client-...`). |
+
+Under **Deployment branches and tags**, allow `main` only, so a workflow on another branch cannot read the secrets.
+
+If a secret is missing, the job fails with a message that names it.
+
+### 5. Run it
+
+Open **Actions > tailnet-e2e > Run workflow**. Runs share the tailnet, so the workflow runs one at a time: a new run waits for the current one and never cancels it.
+
+To run it locally, with Docker (with `/dev/net/tun` and `NET_ADMIN`), terraform, curl and jq:
+
+```sh
+export TAILSCALE_OAUTH_CLIENT_ID=...
+export TAILSCALE_OAUTH_CLIENT_SECRET=...
+tests/tailnet/run.sh            # the whole test
+tests/tailnet/run.sh cleanup    # only remove what an earlier run left
+```
+
+Do not run it while the workflow runs: each run deletes every `notte-e2e-*` device it finds. The Terraform state stays in `tests/tailnet/` (ignored by git) until `terraform destroy` empties it.
+
+If a run is killed, an unused exit key expires after an hour and an unused session key after 15 minutes. Devices stay until the next run or `run.sh cleanup` removes them.
