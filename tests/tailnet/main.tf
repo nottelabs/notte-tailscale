@@ -24,6 +24,10 @@ module "notte_tailscale" {
   overwrite_existing_policy = true
   base_policy               = file("${path.module}/base-policy.json")
 
+  # The test's OAuth client carries tag:notte-e2e only (see README.md, step 3)
+  # and creates the exit and session keys through ownership of both tags.
+  tag_owners = ["autogroup:admin", "tag:notte-e2e"]
+
   # One exit device per run. A key left behind by a cancelled run cannot
   # enroll anything after an hour.
   exit_auth_key_reusable       = false

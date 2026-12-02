@@ -50,12 +50,13 @@ An OAuth client can only carry tags that the policy defines. In the new tailnet'
 
 ```hujson
 "tagOwners": {
-  "tag:notte":      ["autogroup:admin"],
-  "tag:notte-exit": ["autogroup:admin"],
+  "tag:notte-e2e":  ["autogroup:admin"],
+  "tag:notte":      ["autogroup:admin", "tag:notte-e2e"],
+  "tag:notte-exit": ["autogroup:admin", "tag:notte-e2e"],
 },
 ```
 
-The first run replaces the whole policy with `base-policy.json` plus the Notte sections, which keep both tags.
+`tag:notte-e2e` is the OAuth client's own tag, and it owns the two Notte tags. Each run replaces the whole policy with `base-policy.json` (which defines `tag:notte-e2e`) plus the Notte sections, with `tag_owners` set in [`main.tf`](main.tf) to keep these owners.
 
 ### 3. Create the OAuth client
 
@@ -69,7 +70,7 @@ In **Settings > Trust credentials**, create an OAuth client with these scopes:
 | `devices:routes` | Read | Check that the exit routes were approved. |
 | `auth_keys` | Write | Create the exit auth key (Terraform) and the ephemeral session key, and delete them. |
 
-Tags: `tag:notte-exit` and `tag:notte`. The client can create auth keys only with its own tags: the exit key carries `tag:notte-exit`, the session key `tag:notte`.
+Tag: `tag:notte-e2e` only. A client can create auth keys with exactly its own set of tags, or with tags its tags own. A client tagged `tag:notte` and `tag:notte-exit` could only create keys carrying both, but the exit key must carry `tag:notte-exit` alone and the session key `tag:notte` alone. With `tag:notte-e2e` owning both, the client can create each key separately.
 
 This client is broader than the Terraform client in [`terraform/README.md`](../../terraform/README.md) because it also deletes devices and creates the session key. See Tailscale's [trust credential scopes](https://tailscale.com/docs/reference/trust-credentials#scopes).
 
