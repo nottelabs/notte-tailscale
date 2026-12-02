@@ -150,12 +150,14 @@ Check the Notte docs for which of these steps Notte runs for you. Each step is a
 CI runs these checks on every pull request. To run them locally, install the tools at the versions pinned in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (plus Go and Python for the policy check), then from the repository root:
 
 ```sh
-terraform fmt -check -recursive terraform
+terraform fmt -check -recursive terraform tests/tailnet
 terraform -chdir=terraform init -backend=false && terraform -chdir=terraform validate
 terraform -chdir=terraform/examples/basic init -backend=false && terraform -chdir=terraform/examples/basic validate
+terraform -chdir=tests/tailnet init -backend=false && terraform -chdir=tests/tailnet validate
 ./scripts/check-policy.sh
 tflint --init --config "$PWD/.tflint.hcl"
 tflint --chdir terraform --recursive --config "$PWD/.tflint.hcl"
+tflint --chdir tests/tailnet --config "$PWD/.tflint.hcl"
 git ls-files -z '*.sh' | xargs -0 shellcheck
 actionlint
 zizmor .
