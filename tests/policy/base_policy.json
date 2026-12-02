@@ -1,0 +1,25 @@
+{
+  "tagOwners": {
+    "tag:ci-runner": ["autogroup:admin"]
+  },
+  "hosts": {
+    "build-server": "100.64.0.10"
+  },
+  "acls": [
+    {"action": "accept", "src": ["autogroup:member"], "dst": ["autogroup:self:*"]}
+  ],
+  "grants": [
+    {"src": ["tag:ci-runner"], "dst": ["build-server"], "ip": ["tcp:443"]}
+  ],
+  "ssh": [
+    {"action": "check", "src": ["autogroup:member"], "dst": ["autogroup:self"], "users": ["autogroup:nonroot", "root"]}
+  ],
+  "autoApprovers": {
+    "routes": {
+      "10.0.0.0/24": ["tag:ci-runner"]
+    }
+  },
+  "tests": [
+    {"src": "tag:ci-runner", "accept": ["build-server:443"], "deny": ["build-server:22"]}
+  ]
+}

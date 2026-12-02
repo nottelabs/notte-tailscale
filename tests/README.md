@@ -7,6 +7,8 @@ Two suites, both run by [`.github/workflows/tests.yml`](../.github/workflows/tes
 | `tests/terraform/run.sh` | terraform >= 1.7, python3 | under a minute |
 | `tests/integration/run.sh` | docker with compose v2, `/dev/net/tun` and `NET_ADMIN`; jq, python3 | 1 to 3 minutes |
 
+A third check, [`scripts/validate-policy.sh`](../scripts/validate-policy.sh), sends the policy to Tailscale's validate API. It writes nothing to a tailnet but needs an OAuth client; see [Policy validation with the Tailscale API](#policy-validation-with-the-tailscale-api).
+
 ## Terraform module
 
 [`tests/terraform/run.sh`](terraform/run.sh) installs the provider, then runs two sets of `terraform test` files with no Tailscale credentials in the environment and every proxy variable pointing at a closed local port, so any HTTP request other than to `127.0.0.1` fails.
@@ -25,7 +27,7 @@ Two suites, both run by [`.github/workflows/tests.yml`](../.github/workflows/tes
 
 What these tests do not prove:
 
-- That Tailscale accepts the written policy, or that the provider's requests work against the real API. The fake API mimics one read-only endpoint.
+- That the provider's requests work against the real API. The fake API mimics one read-only endpoint. That Tailscale accepts the written policy is checked by [`scripts/validate-policy.sh`](../scripts/validate-policy.sh) (below).
 - The module's handling of null tags. The provider turns missing tags into an empty set before the module sees them, so null never reaches it.
 - That `policy/notte.hujson` matches the module; [`scripts/check-policy.sh`](../scripts/check-policy.sh) checks that in CI.
 
@@ -81,3 +83,34 @@ headscale is not Tailscale's control plane. It reimplements the policy language,
 - The image's default firewall mode. The test sets nftables, so it does not show whether the image's default works on a given host.
 
 Those parts were checked separately against a real tailnet.
+
+## Policy validation with the Tailscale API
+
+[`scripts/validate-policy.sh`](../scripts/validate-policy.sh) sends policies to Tailscale's [validate and test endpoint](https://tailscale.com/api#tag/policyfile/post/tailnet/{tailnet}/acl/validate) (`POST /api/v2/tailnet/-/acl/validate`). Tailscale parses each policy and runs its `tests` block, without saving it. The script checks that:
+
+1. `policy/notte.hujson`, sent as written (HuJSON), is valid and its tests pass;
+2. the same policy plus an allow-all grant (`"src": ["*"], "dst": ["*"], "ip": ["*"]`) is rejected by the Notte tests;
+3. the same policy plus an allow-all ACL (`"src": ["*"], "dst": ["*:*"]`) is rejected by the Notte tests;
+4. the policy the Terraform module renders (`policy_json`) from the sample [`base_policy.json`](policy/base_policy.json) is valid and its tests pass.
+
+The endpoint can answer HTTP 200 with failed tests in the body, so the script reads the body. Warnings are printed and do not fail the check.
+
+[`.github/workflows/policy-validate.yml`](../.github/workflows/policy-validate.yml) runs it on pushes to `main` and on pull requests from branches of this repository. Pull requests from forks get no secrets, so the job does not run for them. When it runs without the secrets, it fails.
+
+### Setup
+
+1. In the Tailscale admin console, under **Settings > Trust credentials**, create an OAuth client with only the `policy_file:read` scope (Tailscale also requires `devices:core:read` and `devices:posture_attributes:read` with it). No tags. Any tailnet works since nothing is written; a separate test tailnet keeps even read access away from your devices. Do not reuse the Terraform client, the Notte session client or the enrollment client: those can write.
+2. In this repository, under **Settings > Secrets and variables > Actions**, add two repository secrets:
+   - `TS_POLICY_VALIDATE_CLIENT_ID`: the client ID,
+   - `TS_POLICY_VALIDATE_CLIENT_SECRET`: the client secret (`tskey-client-...`).
+3. Add the same two secrets under **Settings > Secrets and variables > Dependabot**. Pull requests opened by Dependabot only see Dependabot secrets, so without them the job fails on those pull requests.
+
+The script gets a one-hour access token with the [OAuth client credentials flow](https://tailscale.com/kb/1215/oauth-clients) (`POST /api/v2/oauth/token`).
+
+To run it locally, with go, python3, curl and terraform (`terraform -chdir=terraform init -backend=false` first):
+
+```sh
+TS_POLICY_VALIDATE_CLIENT_ID=... TS_POLICY_VALIDATE_CLIENT_SECRET=... ./scripts/validate-policy.sh
+```
+
+[`tests/policy/run.sh`](policy/run.sh) tests the script itself against [`fake_api.py`](policy/fake_api.py), a local fake of the token and validate endpoints, with fake credentials (`TS_API_BASE_URL` points the script at it). It checks that the script passes on answers like Tailscale's, and fails when a secret is missing or wrong, when the allow-all policies are accepted, and on server errors. The workflow runs it on every pull request, forks included.
