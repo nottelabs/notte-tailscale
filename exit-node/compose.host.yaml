@@ -1,0 +1,14 @@
+# Host networking: the exit node uses the host's network stack directly,
+# without Docker's bridge and NAT. Faster, and sessions get IPv6 when the
+# host has it. Use it on a machine dedicated to the exit node.
+#
+#   docker compose -f compose.yaml -f compose.host.yaml up -d --build
+#
+# Docker does not allow per-container sysctls with host networking, so turn
+# on forwarding on the host itself (see README.md).
+services:
+  exit-node:
+    network_mode: host
+    hostname: !reset null
+    ports: !reset []
+    sysctls: !reset {}

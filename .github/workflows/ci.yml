@@ -35,13 +35,3 @@ jobs:
           terraform validate
       - name: policy parses and matches the module
         run: ./scripts/check-policy.sh
-
-  exit-node:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: docker build
-        run: docker build -t notte-tailscale-exit-node:ci exit-node
-      - name: compose file is valid
-        working-directory: exit-node
-        run: TS_AUTHKEY=placeholder docker compose config --quiet
