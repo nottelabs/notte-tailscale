@@ -42,6 +42,8 @@ The repository owner does this once.
 
 Sign up for Tailscale with an identity that has no tailnet yet, for example a dedicated Google account, Microsoft account or GitHub organization. This creates a new tailnet. The free plan is enough.
 
+Without an identity provider, use a passkey user instead. When someone accepts a Tailscale invite with a passkey, Tailscale creates a tailnet named `<username>@passkey` for them, and they are its owner. They don't have to join the inviting tailnet. See [The current test tailnet](#the-current-test-tailnet) for the steps.
+
 The tailnet needs no devices. You can join one of your own devices to look at it, but give it a hostname that does not start with `notte-e2e-`.
 
 ### 2. Define the tags
@@ -103,3 +105,37 @@ tests/tailnet/run.sh cleanup    # only remove what an earlier run left
 Do not run it while the workflow runs: each run deletes every `notte-e2e-*` device it finds. The Terraform state stays in `tests/tailnet/` (ignored by git) until `terraform destroy` empties it.
 
 If a run is killed, an unused exit key expires after an hour and an unused session key after 15 minutes. Devices stay until the next run or `run.sh cleanup` removes them.
+
+## The current test tailnet
+
+The test tailnet the workflows use is `notte-tailscale-ci-1faac0@passkey` (DNS name `tailce0780.ts.net`), on the free plan. It was created on 2026-12-02. Its only user and owner is the passkey user `notte-tailscale-ci-1faac0`. Nothing else uses it.
+
+### How it was created
+
+Automated signups for a new Google, Microsoft or GitHub account were blocked as bot traffic, so the tailnet comes from a passkey user instead:
+
+1. **An invite, from any tailnet you administer.** Create a member invite without an email address. Tailscale then returns the link and sends nothing:
+
+   ```sh
+   curl -u "$TAILSCALE_API_KEY:" -X POST https://api.tailscale.com/api/v2/tailnet/-/user-invites \
+     -H 'Content-Type: application/json' -d '[{"role": "member"}]'
+   ```
+
+   The answer's `inviteUrl` is the link. The admin console's **Users > Invite users** works too.
+2. **A passkey user.** Open the link, choose **Sign in with a passkey**, pick a username (unique across Tailscale, and it can never be reused), and create the passkey.
+3. **Do not join.** The page then offers **Join tailnet**. Skip it: the user's own `<username>@passkey` tailnet already exists. Delete the invite in the inviting tailnet (`DELETE /api/v2/user-invites/{id}`). Nobody was added to that tailnet.
+4. **An API access token.** Sign in as the passkey user at https://login.tailscale.com/admin, answer the welcome questions, then **Settings > Keys > Generate access token** (90 days at most).
+5. **Tags and clients.** With that token, do steps 2 to 4 above, and create the policy validation client described in [`tests/README.md`](../README.md). The secrets were set with `gh secret set NAME -R nottelabs/notte-tailscale [--env tailscale-test | --app dependabot] < file`, so no value was printed.
+
+The passkey was created by a script: Playwright drove Chromium, with a virtual authenticator from the Chrome DevTools Protocol (`WebAuthn.addVirtualAuthenticator`) in place of a real passkey manager. The credential was then exported with `WebAuthn.getCredentials`. Any real passkey manager works for these steps too.
+
+### Credentials
+
+| What | Where | Expires |
+| --- | --- | --- |
+| The passkey (the only way to sign in to the admin console) | Outside the repository, with the repository owner | Never |
+| API access token | Outside the repository, with the repository owner | 90 days after 2026-12-02 |
+| CI client (`tag:notte-e2e`, scopes in step 3) | `TAILSCALE_OAUTH_CLIENT_ID` and `TAILSCALE_OAUTH_CLIENT_SECRET` in the `tailscale-test` environment | Never |
+| Policy validation client (read only) | `TS_POLICY_VALIDATE_CLIENT_ID` and `TS_POLICY_VALIDATE_CLIENT_SECRET`, for Actions and for Dependabot | Never |
+
+The passkey user is the tailnet's only admin. If the passkey is lost, nobody can sign in to the admin console again. The OAuth clients keep working. Once the API access token has expired too, replacing a client means creating a new tailnet.
