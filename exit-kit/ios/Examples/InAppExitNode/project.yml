@@ -1,0 +1,33 @@
+name: InAppExitNode
+options:
+  bundleIdPrefix: com.example.notteexitkit
+  deploymentTarget:
+    iOS: "18.1"
+  createIntermediateGroups: true
+packages:
+  NotteExitKit:
+    path: ../../NotteExitKit
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+targets:
+  InAppExitNode:
+    type: application
+    platform: iOS
+    sources:
+      - InAppExitNode
+    dependencies:
+      - package: NotteExitKit
+    info:
+      path: InAppExitNode/Info.plist
+      properties:
+        CFBundleDisplayName: Exit Node
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSLocalNetworkUsageDescription: Tailscale looks for peers on your local network to connect to them directly.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.notteexitkit.inapp
+        GENERATE_INFOPLIST_FILE: NO

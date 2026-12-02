@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Exit Kit</string>
+
+    <!--
+        Consent screen. Google Play requires a prominent in-app disclosure and
+        affirmative consent before an app shares the device's connection, and
+        that this sharing be a main, disclosed purpose of the app. Adapt the
+        wording to your product, keep every point, and keep it in front of the
+        user before the node first starts.
+    -->
+    <string name="consent_title">Let your agent browse from this phone</string>
+    <string name="consent_intro">When you turn this on, this phone shares its internet connection with your own browser agent.</string>
+    <string name="consent_point_sites">Websites your agent visits see this phone\'s internet connection and IP address, as if you were browsing from here. What your agent does on those sites appears to come from your connection.</string>
+    <string name="consent_point_private">Only your agent uses this connection. It runs over a private Tailscale network and cannot reach other devices on your home or office network.</string>
+    <string name="consent_point_data">It uses your mobile data when you are not on Wi-Fi, and some battery.</string>
+    <string name="consent_point_logs">Tailscale, which runs the private network, receives connection logs from this phone.</string>
+    <string name="consent_point_stop">A notification stays on while sharing is on. You can stop it from the notification or from this app at any time, and remove this phone completely.</string>
+    <string name="consent_accept">Turn on</string>
+    <string name="consent_decline">Not now</string>
+
+    <string name="main_status_title">Sharing status</string>
+    <string name="main_auth_key_hint">One-time auth key (sample only)</string>
+    <string name="main_auth_key_help">In your app, your backend fetches this key and hands it over. This field exists only to try the sample.</string>
+    <string name="main_start">Start sharing</string>
+    <string name="main_stop">Stop sharing</string>
+    <string name="main_leave">Remove this phone</string>
+    <string name="main_leave_confirm">Stop sharing and remove this phone from your agent\'s network? Turning sharing on again will need a new setup.</string>
+    <string name="main_review_consent">Review what sharing does</string>
+    <string name="main_battery_title">Battery</string>
+    <string name="main_battery_ok">Battery optimization is off for this app.</string>
+    <string name="main_battery_needed">Android may pause sharing when the phone is idle. Turn off battery optimization for this app so your agent can keep browsing.</string>
+    <string name="main_battery_open">Open battery settings</string>
+    <string name="main_need_key">Enter an auth key for the first start.</string>
+
+    <string name="status_line">State: %1$s\nNode ID: %2$s\nOnline: %3$s\nExit approved: %4$s</string>
+    <string name="status_error">Error: %1$s</string>
+    <string name="status_none">none yet</string>
+
+    <string name="notification_channel">Connection sharing</string>
+    <string name="notification_title">Sharing your connection with your agent</string>
+    <string name="notification_starting">Starting…</string>
+    <string name="notification_running">On. Your agent can browse from this phone.</string>
+    <string name="notification_waiting">Waiting for approval or network…</string>
+    <string name="notification_error">Not sharing: %1$s</string>
+    <string name="notification_stop">Stop</string>
+</resources>

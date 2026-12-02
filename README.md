@@ -129,6 +129,10 @@ The flow, once per end user:
 
 Check the Notte docs for which of these steps Notte runs for you. Each step is also a plain Tailscale API call with the enrollment client: [create a key](https://tailscale.com/api#tag/keys/post/tailnet/{tailnet}/keys), [list devices](https://tailscale.com/api#tag/devices/get/tailnet/{tailnet}/devices), [set a posture attribute](https://tailscale.com/api#tag/devices/post/device/{deviceId}/attributes/{attributeKey}).
 
+## Exit node in your own app
+
+[`exit-kit/`](exit-kit) has sample code for running the exit node inside your own iOS or Android app, so sessions browse from your users' own connections, plus app review guides. None of it has run on a real phone yet.
+
 ## Limits
 
 - **Devices on your Tailscale plan.** Each running session is one ephemeral device in your tailnet, on top of your exit devices. After a session ends, its device stays in the tailnet as an offline ephemeral `tag:notte` device for a while before Tailscale removes it, and it can still count against device limits. Check that your plan's device limit covers your exit devices, the sessions you run at once, and recently ended ones.
