@@ -1,0 +1,349 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5DE9A8A0C7B0BEC40B46A483 /* InAppExitNodeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30845E784EDCECA58D1F7ECA /* InAppExitNodeApp.swift */; };
+		6EA28008B089A7F7D29C94F8 /* AuthKeyProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80E222F31F1C116C6EBF4164 /* AuthKeyProvider.swift */; };
+		974EE3F39A4D039075872A63 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B9BBA9097E05028388D3D85 /* ContentView.swift */; };
+		A60A3A54D1264135BAA0C1CC /* FileLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B564D59F117208DD5988D9B /* FileLog.swift */; };
+		E3931FD2BE959C2BC38410BF /* NotteExitKit in Frameworks */ = {isa = PBXBuildFile; productRef = 67266C480E54B6F9EA2B95D5 /* NotteExitKit */; };
+		EEB79443BB20E92166D519EE /* ExitNodeModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 647008D844310614C96B9EBC /* ExitNodeModel.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		30845E784EDCECA58D1F7ECA /* InAppExitNodeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InAppExitNodeApp.swift; sourceTree = "<group>"; };
+		493AA573A618D11F21B0CA17 /* NotteExitKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NotteExitKit; path = ../../NotteExitKit; sourceTree = SOURCE_ROOT; };
+		552A568147AEA78BEF348EFF /* InAppExitNode.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = InAppExitNode.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5BD92FCC941341D6E7994466 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		647008D844310614C96B9EBC /* ExitNodeModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExitNodeModel.swift; sourceTree = "<group>"; };
+		6B564D59F117208DD5988D9B /* FileLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileLog.swift; sourceTree = "<group>"; };
+		7B9BBA9097E05028388D3D85 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		80E222F31F1C116C6EBF4164 /* AuthKeyProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthKeyProvider.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		0FDF759B7863F1AF6641C6D3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E3931FD2BE959C2BC38410BF /* NotteExitKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		05402860B3180A147FF211E5 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				493AA573A618D11F21B0CA17 /* NotteExitKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		24D53EEAF6362685EAA6321F /* InAppExitNode */ = {
+			isa = PBXGroup;
+			children = (
+				80E222F31F1C116C6EBF4164 /* AuthKeyProvider.swift */,
+				7B9BBA9097E05028388D3D85 /* ContentView.swift */,
+				647008D844310614C96B9EBC /* ExitNodeModel.swift */,
+				6B564D59F117208DD5988D9B /* FileLog.swift */,
+				30845E784EDCECA58D1F7ECA /* InAppExitNodeApp.swift */,
+				5BD92FCC941341D6E7994466 /* Info.plist */,
+			);
+			path = InAppExitNode;
+			sourceTree = "<group>";
+		};
+		41398F6CECC4B2DDCCFE3945 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				552A568147AEA78BEF348EFF /* InAppExitNode.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7486E686B2925511B36AEA16 = {
+			isa = PBXGroup;
+			children = (
+				24D53EEAF6362685EAA6321F /* InAppExitNode */,
+				05402860B3180A147FF211E5 /* Packages */,
+				41398F6CECC4B2DDCCFE3945 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		30E69AF811AB1759B6EF1038 /* InAppExitNode */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B419CE5CA31C3AD5C0B09CEF /* Build configuration list for PBXNativeTarget "InAppExitNode" */;
+			buildPhases = (
+				00FEA8FCE55A881E0F7F868F /* Sources */,
+				0FDF759B7863F1AF6641C6D3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = InAppExitNode;
+			packageProductDependencies = (
+				67266C480E54B6F9EA2B95D5 /* NotteExitKit */,
+			);
+			productName = InAppExitNode;
+			productReference = 552A568147AEA78BEF348EFF /* InAppExitNode.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		6D04F3B48A117639227C0BE0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					30E69AF811AB1759B6EF1038 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = C624F271BC8D78C28D4A1EB7 /* Build configuration list for PBXProject "InAppExitNode" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 7486E686B2925511B36AEA16;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A87C56A0686F06CBD32FD69E /* XCLocalSwiftPackageReference "../../NotteExitKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 41398F6CECC4B2DDCCFE3945 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				30E69AF811AB1759B6EF1038 /* InAppExitNode */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		00FEA8FCE55A881E0F7F868F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6EA28008B089A7F7D29C94F8 /* AuthKeyProvider.swift in Sources */,
+				974EE3F39A4D039075872A63 /* ContentView.swift in Sources */,
+				EEB79443BB20E92166D519EE /* ExitNodeModel.swift in Sources */,
+				A60A3A54D1264135BAA0C1CC /* FileLog.swift in Sources */,
+				5DE9A8A0C7B0BEC40B46A483 /* InAppExitNodeApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0AC572C684E29E3BE6E72B60 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = InAppExitNode/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.notteexitkit.inapp;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		0CFFE14C479F55C5549C6119 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		6A764F48903769FCC11D5FA7 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = InAppExitNode/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.notteexitkit.inapp;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		96CC1E0D2AED8F1887CEC868 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B419CE5CA31C3AD5C0B09CEF /* Build configuration list for PBXNativeTarget "InAppExitNode" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A764F48903769FCC11D5FA7 /* Debug */,
+				0AC572C684E29E3BE6E72B60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C624F271BC8D78C28D4A1EB7 /* Build configuration list for PBXProject "InAppExitNode" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				96CC1E0D2AED8F1887CEC868 /* Debug */,
+				0CFFE14C479F55C5549C6119 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		A87C56A0686F06CBD32FD69E /* XCLocalSwiftPackageReference "../../NotteExitKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../NotteExitKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		67266C480E54B6F9EA2B95D5 /* NotteExitKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NotteExitKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 6D04F3B48A117639227C0BE0 /* Project object */;
+}

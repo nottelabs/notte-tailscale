@@ -1,0 +1,94 @@
+{
+  "Version": "1.104.1-ERR-BuildInfo",
+  "TUN": false,
+  "BackendState": "Running",
+  "HaveNodeKey": true,
+  "AuthURL": "",
+  "TailscaleIPs": [
+    "100.64.0.1",
+    "fd7a:115c:a1e0:ab12:4843:cd96:6240:1"
+  ],
+  "Self": {
+    "ID": "TESTCTRL00000001",
+    "NodeID": 1,
+    "PublicKey": "nodekey:e58539ab3db3d302ceee75518da55e1de31a6a6df86a9949ee5f2492dfbfc407",
+    "HostName": "phone",
+    "DNSName": "phone.tail-scale.ts.net.",
+    "OS": "macOS",
+    "UserID": 1,
+    "TailscaleIPs": [
+      "100.64.0.1",
+      "fd7a:115c:a1e0:ab12:4843:cd96:6240:1"
+    ],
+    "AllowedIPs": [
+      "100.64.0.1/32",
+      "fd7a:115c:a1e0:ab12:4843:cd96:6240:1/128"
+    ],
+    "Addrs": [
+      "127.0.0.1:53491",
+      "10.0.0.117:53491",
+      "192.168.139.3:53491",
+      "[2601:645:4000:2d0:4e5:ad95:6ebc:6ded]:53491",
+      "[2601:645:4000:2d0:9c19:5fff:d09c:fdde]:53491"
+    ],
+    "CurAddr": "",
+    "Relay": "test",
+    "PeerRelay": "",
+    "RxBytes": 0,
+    "TxBytes": 0,
+    "Created": "0001-01-01T00:00:00Z",
+    "LastWrite": "0001-01-01T00:00:00Z",
+    "LastSeen": "0001-01-01T00:00:00Z",
+    "LastHandshake": "0001-01-01T00:00:00Z",
+    "Online": true,
+    "ExitNode": false,
+    "ExitNodeOption": false,
+    "Active": false,
+    "PeerAPIURL": [
+      "http://100.64.0.1:58436",
+      "http://[fd7a:115c:a1e0:ab12:4843:cd96:6240:1]:58436"
+    ],
+    "TaildropTarget": 0,
+    "NoFileSharingReason": "",
+    "Capabilities": [
+      "HTTPS://TAILSCALE.COM/s/DEPRECATED-NODE-CAPS#see-https://github.com/tailscale/tailscale/issues/11508",
+      "debug-disable-upnp",
+      "funnel",
+      "https",
+      "https://tailscale.com/cap/file-sharing",
+      "https://tailscale.com/cap/funnel-ports?ports=8080,443"
+    ],
+    "CapMap": {
+      "debug-disable-upnp": null,
+      "funnel": null,
+      "https": null,
+      "https://tailscale.com/cap/file-sharing": null,
+      "https://tailscale.com/cap/funnel-ports?ports=8080,443": null
+    },
+    "InNetworkMap": true,
+    "InMagicSock": false,
+    "InEngine": false
+  },
+  "Health": [],
+  "MagicDNSSuffix": "tail-scale.ts.net",
+  "CurrentTailnet": {
+    "Name": "fake-control.example.net",
+    "StableID": "",
+    "MagicDNSSuffix": "tail-scale.ts.net",
+    "MagicDNSEnabled": true
+  },
+  "CertDomains": [
+    "phone.tail-scale.ts.net"
+  ],
+  "ExtraRecords": null,
+  "Peer": null,
+  "User": {
+    "1": {
+      "ID": 1,
+      "LoginName": "user-1@fake-control.example.net",
+      "DisplayName": "User 1",
+      "ProfilePicURL": "https://tailscale.com/static/images/marketing/team-carney.jpg"
+    }
+  },
+  "ClientVersion": null
+}

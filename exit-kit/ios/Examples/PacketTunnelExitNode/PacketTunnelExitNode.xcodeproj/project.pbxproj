@@ -1,0 +1,503 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0FD0755A78C05B9F8A48F2AA /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = C893E0C8B6416E8CE4110F45 /* Shared.swift */; };
+		23CE2539834E896250056524 /* Shared.swift in Sources */ = {isa = PBXBuildFile; fileRef = C893E0C8B6416E8CE4110F45 /* Shared.swift */; };
+		410B3C594FA31B00DC22D4C4 /* TunnelApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AD8E98F9DB2317C6F40556B /* TunnelApp.swift */; };
+		49AB8B500E62263E377E2441 /* Tunnel.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A84553EDC0FB35BC5A93AEA6 /* Tunnel.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9AFAFCACD4D455E119FD633B /* NotteExitKit in Frameworks */ = {isa = PBXBuildFile; productRef = B3182533E86895BC82FDBC0E /* NotteExitKit */; };
+		A8CECD2389C6771A36662936 /* NetworkExtension.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B0DFDF65654FD9E6B736216A /* NetworkExtension.framework */; };
+		B4BC7E9956283AB762619B3A /* PacketTunnelProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3287AB61075FFC11D0A0C452 /* PacketTunnelProvider.swift */; };
+		D9266D04235E7A455F3D09E1 /* TunnelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00F1103FC8D56A39BDEACD18 /* TunnelController.swift */; };
+		F281CA2BD53B0C78876088BB /* NotteExitKit in Frameworks */ = {isa = PBXBuildFile; productRef = 1337A8625FC334BCE8297C60 /* NotteExitKit */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		5D2D3121C1F6B993673D2F45 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 5DB181E1DF930FC63E77E989 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C089B41CA2D5905D65DDE396;
+			remoteInfo = Tunnel;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		7F55BD51C72B97837E572723 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				49AB8B500E62263E377E2441 /* Tunnel.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		00F1103FC8D56A39BDEACD18 /* TunnelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelController.swift; sourceTree = "<group>"; };
+		3287AB61075FFC11D0A0C452 /* PacketTunnelProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketTunnelProvider.swift; sourceTree = "<group>"; };
+		3B38461C7BBC5FA6F5D2363B /* NotteExitKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NotteExitKit; path = ../../NotteExitKit; sourceTree = SOURCE_ROOT; };
+		97A9BCCA3551E6547FE8FF3B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		9AD8E98F9DB2317C6F40556B /* TunnelApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelApp.swift; sourceTree = "<group>"; };
+		A84553EDC0FB35BC5A93AEA6 /* Tunnel.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = Tunnel.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0DFDF65654FD9E6B736216A /* NetworkExtension.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = NetworkExtension.framework; path = System/Library/Frameworks/NetworkExtension.framework; sourceTree = SDKROOT; };
+		B65099E9B97CF1DBF4FB3EFF /* TunnelApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TunnelApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B712DDF1821230396C071336 /* Tunnel.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tunnel.entitlements; sourceTree = "<group>"; };
+		C893E0C8B6416E8CE4110F45 /* Shared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared.swift; sourceTree = "<group>"; };
+		D4FD44E4367D40C6E9F8B577 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		EAE9A2E0E7558C42A5C0675E /* TunnelApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TunnelApp.entitlements; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		546654E31E64D1876BC8F256 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9AFAFCACD4D455E119FD633B /* NotteExitKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		69B45A9DC7862AFA906106F3 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F281CA2BD53B0C78876088BB /* NotteExitKit in Frameworks */,
+				A8CECD2389C6771A36662936 /* NetworkExtension.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2FA10BB2B4420BC99B9DCA53 = {
+			isa = PBXGroup;
+			children = (
+				B64DF5CBE17FEF7AAB13134D /* App */,
+				B3014DB0EC18672B8981124C /* Extension */,
+				AC5933B619295D368AEBA22C /* Packages */,
+				6489346BF30FAA39B490286E /* Shared */,
+				598864E56714FD080FEB9E4B /* Frameworks */,
+				81594ED0B6B3936553AFD75D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		598864E56714FD080FEB9E4B /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				B0DFDF65654FD9E6B736216A /* NetworkExtension.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		6489346BF30FAA39B490286E /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				C893E0C8B6416E8CE4110F45 /* Shared.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		81594ED0B6B3936553AFD75D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A84553EDC0FB35BC5A93AEA6 /* Tunnel.appex */,
+				B65099E9B97CF1DBF4FB3EFF /* TunnelApp.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AC5933B619295D368AEBA22C /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				3B38461C7BBC5FA6F5D2363B /* NotteExitKit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		B3014DB0EC18672B8981124C /* Extension */ = {
+			isa = PBXGroup;
+			children = (
+				97A9BCCA3551E6547FE8FF3B /* Info.plist */,
+				3287AB61075FFC11D0A0C452 /* PacketTunnelProvider.swift */,
+				B712DDF1821230396C071336 /* Tunnel.entitlements */,
+			);
+			path = Extension;
+			sourceTree = "<group>";
+		};
+		B64DF5CBE17FEF7AAB13134D /* App */ = {
+			isa = PBXGroup;
+			children = (
+				D4FD44E4367D40C6E9F8B577 /* Info.plist */,
+				EAE9A2E0E7558C42A5C0675E /* TunnelApp.entitlements */,
+				9AD8E98F9DB2317C6F40556B /* TunnelApp.swift */,
+				00F1103FC8D56A39BDEACD18 /* TunnelController.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2BDFD7FD285BA3BD8DC87576 /* TunnelApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2C4F91D0E9892B32518A2007 /* Build configuration list for PBXNativeTarget "TunnelApp" */;
+			buildPhases = (
+				4897E82235C668646250CD56 /* Sources */,
+				546654E31E64D1876BC8F256 /* Frameworks */,
+				7F55BD51C72B97837E572723 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B761D457A668BCF7C94973A0 /* PBXTargetDependency */,
+			);
+			name = TunnelApp;
+			packageProductDependencies = (
+				B3182533E86895BC82FDBC0E /* NotteExitKit */,
+			);
+			productName = TunnelApp;
+			productReference = B65099E9B97CF1DBF4FB3EFF /* TunnelApp.app */;
+			productType = "com.apple.product-type.application";
+		};
+		C089B41CA2D5905D65DDE396 /* Tunnel */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2B4EA99867C4A8B09028D1B7 /* Build configuration list for PBXNativeTarget "Tunnel" */;
+			buildPhases = (
+				DE387FD32B9080FA4904AEF6 /* Sources */,
+				69B45A9DC7862AFA906106F3 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Tunnel;
+			packageProductDependencies = (
+				1337A8625FC334BCE8297C60 /* NotteExitKit */,
+			);
+			productName = Tunnel;
+			productReference = A84553EDC0FB35BC5A93AEA6 /* Tunnel.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5DB181E1DF930FC63E77E989 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2BDFD7FD285BA3BD8DC87576 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					C089B41CA2D5905D65DDE396 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 96DA2CFBAD5D0729177DEF64 /* Build configuration list for PBXProject "PacketTunnelExitNode" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 2FA10BB2B4420BC99B9DCA53;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				D1C06A2408E3C7F31F33346D /* XCLocalSwiftPackageReference "../../NotteExitKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 81594ED0B6B3936553AFD75D /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2BDFD7FD285BA3BD8DC87576 /* TunnelApp */,
+				C089B41CA2D5905D65DDE396 /* Tunnel */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		4897E82235C668646250CD56 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0FD0755A78C05B9F8A48F2AA /* Shared.swift in Sources */,
+				410B3C594FA31B00DC22D4C4 /* TunnelApp.swift in Sources */,
+				D9266D04235E7A455F3D09E1 /* TunnelController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DE387FD32B9080FA4904AEF6 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B4BC7E9956283AB762619B3A /* PacketTunnelProvider.swift in Sources */,
+				23CE2539834E896250056524 /* Shared.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B761D457A668BCF7C94973A0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C089B41CA2D5905D65DDE396 /* Tunnel */;
+			targetProxy = 5D2D3121C1F6B993673D2F45 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		212212F1D289B6760FF1D80F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		5C2EF6C0CCA019A05CFE115E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extension/Tunnel.entitlements;
+				INFOPLIST_FILE = Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.notteexitkit.tunnelapp.tunnel;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5D2A236C158FC73F04481596 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Extension/Tunnel.entitlements;
+				INFOPLIST_FILE = Extension/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.notteexitkit.tunnelapp.tunnel;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		8BCAB2A0FDD193317FAC97B5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/TunnelApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.notteexitkit.tunnelapp;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		BC9854A7D6AE596C876C7C06 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/TunnelApp.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.notteexitkit.tunnelapp;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C532BD66765BEFDF14C0C79B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.1;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2B4EA99867C4A8B09028D1B7 /* Build configuration list for PBXNativeTarget "Tunnel" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5C2EF6C0CCA019A05CFE115E /* Debug */,
+				5D2A236C158FC73F04481596 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2C4F91D0E9892B32518A2007 /* Build configuration list for PBXNativeTarget "TunnelApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BC9854A7D6AE596C876C7C06 /* Debug */,
+				8BCAB2A0FDD193317FAC97B5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		96DA2CFBAD5D0729177DEF64 /* Build configuration list for PBXProject "PacketTunnelExitNode" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C532BD66765BEFDF14C0C79B /* Debug */,
+				212212F1D289B6760FF1D80F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		D1C06A2408E3C7F31F33346D /* XCLocalSwiftPackageReference "../../NotteExitKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../NotteExitKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		1337A8625FC334BCE8297C60 /* NotteExitKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NotteExitKit;
+		};
+		B3182533E86895BC82FDBC0E /* NotteExitKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NotteExitKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 5DB181E1DF930FC63E77E989 /* Project object */;
+}

@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+# Built by go/build-aar.sh
+app/libs/*.aar
+app/libs/*-sources.jar
