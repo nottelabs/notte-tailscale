@@ -15,6 +15,7 @@ updates:
     directories:
       - /terraform
       - /terraform/examples/basic
+      - /tests/tailnet
     schedule:
       interval: weekly
     cooldown:

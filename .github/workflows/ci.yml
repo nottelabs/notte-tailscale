@@ -41,7 +41,7 @@ jobs:
           go-version: "1.25"
           cache: false
       - name: terraform fmt
-        run: terraform fmt -check -recursive terraform
+        run: terraform fmt -check -recursive terraform tests/tailnet
       - name: terraform init (module)
         run: terraform -chdir=terraform init -backend=false -input=false
       - name: policy parses and matches the module
@@ -74,7 +74,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .terraform-plugin-cache
-          key: terraform-plugins-${{ runner.os }}-${{ hashFiles('terraform/versions.tf', 'terraform/examples/basic/.terraform.lock.hcl') }}
+          key: terraform-plugins-${{ runner.os }}-${{ hashFiles('terraform/versions.tf', 'terraform/examples/basic/.terraform.lock.hcl', 'tests/tailnet/.terraform.lock.hcl') }}
       - name: terraform validate (example)
         working-directory: terraform/examples/basic
         run: |
@@ -82,6 +82,11 @@ jobs:
           terraform validate
       - name: terraform validate (module)
         working-directory: terraform
+        run: |
+          terraform init -backend=false -input=false
+          terraform validate
+      - name: terraform validate (tailnet end-to-end config)
+        working-directory: tests/tailnet
         run: |
           terraform init -backend=false -input=false
           terraform validate
@@ -105,7 +110,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: tflint --init --config "$GITHUB_WORKSPACE/.tflint.hcl"
       - name: tflint
-        run: tflint --chdir terraform --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
+        run: |
+          tflint --chdir terraform --recursive --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
+          tflint --chdir tests/tailnet --config "$GITHUB_WORKSPACE/.tflint.hcl" --format compact
 
   actionlint:
     runs-on: ubuntu-latest
