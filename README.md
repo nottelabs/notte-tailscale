@@ -145,6 +145,23 @@ Check the Notte docs for which of these steps Notte runs for you. Each step is a
 
 **An exit device was not approved.** It advertised itself as an exit node before it had `tag:notte-exit`. Approve it in **Machines > Edit route settings > Use as exit node**.
 
+## Development
+
+CI runs these checks on every pull request. To run them locally, install the tools at the versions pinned in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) (plus Go and Python for the policy check), then from the repository root:
+
+```sh
+terraform fmt -check -recursive terraform
+terraform -chdir=terraform init -backend=false && terraform -chdir=terraform validate
+terraform -chdir=terraform/examples/basic init -backend=false && terraform -chdir=terraform/examples/basic validate
+./scripts/check-policy.sh
+tflint --init --config "$PWD/.tflint.hcl"
+tflint --chdir terraform --recursive --config "$PWD/.tflint.hcl"
+shellcheck scripts/*.sh
+actionlint
+zizmor .
+lychee --offline --include-fragments './**/README.md'
+```
+
 ## License
 
 [MIT](LICENSE)
