@@ -306,8 +306,10 @@ func (n *Node) refresh(ctx context.Context, lc *local.Client) {
 		if st.Self.HostName != "" {
 			s.Hostname = st.Self.HostName
 		}
-		if st.Self.PrimaryRoutes != nil {
-			s.ExitApproved = hasExitRoutes(st.Self.PrimaryRoutes.AsSlice())
+		// The control plane publishes approved exit routes in AllowedIPs.
+		// PrimaryRoutes tracks primary subnet routers and can omit default routes.
+		if st.Self.AllowedIPs != nil {
+			s.ExitApproved = hasExitRoutes(st.Self.AllowedIPs.AsSlice())
 		}
 	}
 	n.reportIfChanged(s)
