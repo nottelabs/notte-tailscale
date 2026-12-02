@@ -17,16 +17,31 @@ locals {
         ip  = ["*"]
       },
     ]
-    tests = [
+    tests = concat([
       {
         src  = var.exit_tag
-        deny = ["${var.exit_tag}:22"]
+        deny = ["${var.exit_tag}:22", "${var.session_tag}:22"]
       },
       {
         src  = var.session_tag
-        deny = ["${var.exit_tag}:22"]
+        deny = ["${var.exit_tag}:22", "${var.session_tag}:22"]
       },
-    ]
+      ], flatten([
+        for m in var.isolation_test_members : [
+          {
+            src  = m
+            deny = ["${var.exit_tag}:22"]
+          },
+          {
+            src  = var.exit_tag
+            deny = ["${m}:22"]
+          },
+          {
+            src  = var.session_tag
+            deny = ["${m}:22"]
+          },
+        ]
+    ]))
   }
 
   base_policy = jsondecode(var.base_policy)
@@ -65,6 +80,32 @@ resource "tailscale_tailnet_key" "exit" {
   expiry        = var.exit_auth_key_expiry_seconds
 
   # The tag must exist in the policy before a key can carry it.
+  depends_on = [tailscale_acl.this]
+}
+
+# OAuth client that Notte sessions join with. Connect its ID and secret in the
+# Notte console. It can only create auth keys that carry session_tag.
+resource "tailscale_oauth_client" "session" {
+  count = var.create_session_oauth_client ? 1 : 0
+
+  description = "Notte sessions"
+  scopes      = ["auth_keys"]
+  tags        = [var.session_tag]
+
+  depends_on = [tailscale_acl.this]
+}
+
+# OAuth client for enrolling end-user devices: it creates one-time,
+# pre-approved auth keys that carry exit_tag, and reads the devices list to
+# find the device that joined with one. devices:posture_attributes lets it
+# record which end user a device belongs to.
+resource "tailscale_oauth_client" "enrollment" {
+  count = var.create_enrollment_oauth_client ? 1 : 0
+
+  description = "Notte exit enrollment"
+  scopes      = ["auth_keys", "devices:core", "devices:posture_attributes"]
+  tags        = [var.exit_tag]
+
   depends_on = [tailscale_acl.this]
 }
 

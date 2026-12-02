@@ -30,3 +30,27 @@ output "exit_devices" {
     } if try(contains(d.tags, var.exit_tag), false)
   } : {}
 }
+
+output "session_oauth_client_id" {
+  description = "ID of the Notte session OAuth client. Add it in the Notte console with the secret."
+  value       = try(tailscale_oauth_client.session[0].id, null)
+  sensitive   = true
+}
+
+output "session_oauth_client_secret" {
+  description = "Secret of the Notte session OAuth client."
+  value       = try(tailscale_oauth_client.session[0].key, null)
+  sensitive   = true
+}
+
+output "enrollment_oauth_client_id" {
+  description = "ID of the enrollment OAuth client."
+  value       = try(tailscale_oauth_client.enrollment[0].id, null)
+  sensitive   = true
+}
+
+output "enrollment_oauth_client_secret" {
+  description = "Secret of the enrollment OAuth client."
+  value       = try(tailscale_oauth_client.enrollment[0].key, null)
+  sensitive   = true
+}

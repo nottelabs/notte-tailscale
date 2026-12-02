@@ -72,3 +72,21 @@ variable "list_exit_devices" {
   type        = bool
   default     = true
 }
+
+variable "create_session_oauth_client" {
+  description = "Create the OAuth client Notte sessions join with (scope auth_keys, tag session_tag). Connect its ID and secret in the Notte console. Needs a Terraform credential that may create OAuth clients."
+  type        = bool
+  default     = false
+}
+
+variable "create_enrollment_oauth_client" {
+  description = "Create an OAuth client for enrolling end-user devices (scopes auth_keys, devices:core, devices:posture_attributes, tag exit_tag). Needs a Terraform credential that may create OAuth clients."
+  type        = bool
+  default     = false
+}
+
+variable "isolation_test_members" {
+  description = "Tailnet members (emails) to add policy tests for: each member cannot reach exit devices, and neither exit devices nor sessions can reach the member's devices."
+  type        = list(string)
+  default     = []
+}

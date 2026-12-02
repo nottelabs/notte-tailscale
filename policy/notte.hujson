@@ -14,8 +14,10 @@
 {
 	// Who may apply each tag. "autogroup:admin" means tailnet admins.
 	// The Notte session OAuth client must carry tag:notte and nothing else.
-	// Devices get tag:notte-exit from a tagged auth key (see terraform/) or
-	// when an admin tags them in the Machines page.
+	// Devices get tag:notte-exit from a tagged auth key (see terraform/), from
+	// a key the enrollment OAuth client creates (it carries tag:notte-exit, so
+	// it may create keys with that tag), or when an admin tags them in the
+	// Machines page.
 	"tagOwners": {
 		"tag:notte":      ["autogroup:admin"],
 		"tag:notte-exit": ["autogroup:admin"],
@@ -42,7 +44,8 @@
 			"ip":  ["*"],
 		},
 		// Nothing grants tag:notte-exit as a source, so exit devices cannot
-		// open connections to each other or to the rest of your tailnet.
+		// open connections to each other, to sessions or to the rest of your
+		// tailnet. tag:notte gets autogroup:internet only.
 		// Tailscale denies everything that no grant allows. Check that your
 		// existing policy has no broad rule such as "src": ["*"] or
 		// "dst": ["*"] that would reach these tags; the tests below fail if it does.
@@ -51,15 +54,22 @@
 	// Tailscale rejects a policy change when one of these tests fails.
 	// Port 22 stands for any port: the point is that no connection is allowed.
 	"tests": [
-		// An exit device cannot reach another exit device.
+		// An exit device cannot reach another exit device or a session.
 		{
 			"src":  "tag:notte-exit",
-			"deny": ["tag:notte-exit:22"],
+			"deny": ["tag:notte-exit:22", "tag:notte:22"],
 		},
-		// A Notte session cannot connect to an exit device directly.
+		// A Notte session cannot connect to an exit device directly, nor to
+		// another session.
 		{
 			"src":  "tag:notte",
-			"deny": ["tag:notte-exit:22"],
+			"deny": ["tag:notte-exit:22", "tag:notte:22"],
 		},
+		// Add the same checks for your members, so a later rule cannot open a
+		// path between their devices and exit devices or sessions. With
+		// Terraform, list them in isolation_test_members. For example:
+		//   {"src": "alice@example.com", "deny": ["tag:notte-exit:22"]},
+		//   {"src": "tag:notte-exit", "deny": ["alice@example.com:22"]},
+		//   {"src": "tag:notte", "deny": ["alice@example.com:22"]},
 	],
 }
