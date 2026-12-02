@@ -16,6 +16,8 @@ export PATH="${bin}:${PATH}"
 
 # -androidapi matches minSdk in app/build.gradle.kts.
 # -ldflags=-s -w drops debug symbols, which roughly halves the AAR.
+# Set ELF segment alignment explicitly for NDK r27 and 16 KB devices.
+export CGO_LDFLAGS="${CGO_LDFLAGS:+$CGO_LDFLAGS }-Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384"
 gomobile bind \
   -target=android \
   -androidapi 26 \

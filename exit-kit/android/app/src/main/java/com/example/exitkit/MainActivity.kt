@@ -51,7 +51,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        setExitKitContent(R.layout.activity_main)
 
         statusText = findViewById(R.id.status_text)
         errorText = findViewById(R.id.error_text)

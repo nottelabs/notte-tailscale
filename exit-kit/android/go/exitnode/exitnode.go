@@ -11,12 +11,14 @@ package exitnode
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"net/netip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"time"
 
@@ -68,14 +70,15 @@ type Node struct {
 	stateDir string
 	hostname string
 
-	mu         sync.Mutex
-	controlURL string
-	verbose    bool
-	srv        *tsnet.Server
-	cancel     context.CancelFunc
-	watchDone  chan struct{}
-	listener   StatusListener
-	last       Status
+	mu          sync.Mutex
+	controlURL  string
+	verbose     bool
+	srv         *tsnet.Server
+	startCancel context.CancelFunc
+	cancel      context.CancelFunc
+	watchDone   chan struct{}
+	listener    StatusListener
+	last        Status
 
 	// allowDst decides which destinations the node forwards to. Tests
 	// replace it; the app always uses allowPublicDestination.
@@ -106,8 +109,32 @@ func (n *Node) SetVerbose(v bool) {
 // HasState reports whether the node has joined before, so it can start again
 // without an auth key.
 func (n *Node) HasState() bool {
-	_, err := os.Stat(filepath.Join(n.stateDir, "tailscaled.state"))
-	return err == nil
+	data, err := os.ReadFile(filepath.Join(n.stateDir, "tailscaled.state"))
+	if err != nil {
+		return false
+	}
+	// tsnet writes the state file before login. Only an enrolled profile can
+	// start again without a key.
+	var state map[ipn.StateKey][]byte
+	if err := json.Unmarshal(data, &state); err != nil {
+		return false
+	}
+	profileKey := ipn.StateKey(state[ipn.CurrentProfileStateKey])
+	return profileKey != "" && len(state[profileKey]) != 0
+}
+
+func (n *Node) prepareStateDir() error {
+	if err := os.MkdirAll(n.stateDir, 0o700); err != nil {
+		return fmt.Errorf("exitnode: creating state directory: %w", err)
+	}
+	if runtime.GOOS == "android" {
+		// The socket statistics logger resolves its directory separately from
+		// tsnet.Server.Dir. Android apps have no writable default location.
+		if err := os.Setenv("TS_LOGS_DIR", n.stateDir); err != nil {
+			return fmt.Errorf("exitnode: setting the log directory: %w", err)
+		}
+	}
+	return nil
 }
 
 // Start joins the tailnet and advertises the node as an exit node.
@@ -129,9 +156,9 @@ func (n *Node) Start(authKey string, listener StatusListener) error {
 		n.mu.Unlock()
 		return errors.New("exitnode: the first start needs an auth key")
 	}
-	if err := os.MkdirAll(n.stateDir, 0o700); err != nil {
+	if err := n.prepareStateDir(); err != nil {
 		n.mu.Unlock()
-		return fmt.Errorf("exitnode: creating state directory: %w", err)
+		return err
 	}
 	srv := &tsnet.Server{
 		Dir:        n.stateDir,
@@ -143,25 +170,49 @@ func (n *Node) Start(authKey string, listener StatusListener) error {
 	if n.verbose {
 		srv.Logf = log.Printf
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
+	defer cancel()
 	n.srv = srv
+	n.startCancel = cancel
 	n.listener = listener
-	n.last = Status{State: StateStarting, Hostname: n.hostname}
 	n.mu.Unlock()
-	n.report(n.last)
+	n.report(Status{State: StateStarting, Hostname: n.hostname})
 
-	err := n.start(srv)
+	err := n.start(ctx, srv)
 	if err != nil {
-		n.mu.Lock()
-		n.srv = nil
-		n.mu.Unlock()
 		srv.Close()
-		n.report(Status{State: StateError, Hostname: n.hostname, Error: err.Error()})
-		return err
 	}
-	return nil
+	n.mu.Lock()
+	n.startCancel = nil
+	if err != nil {
+		n.srv = nil
+	}
+	n.mu.Unlock()
+	if err != nil {
+		if ctx.Err() == context.Canceled {
+			n.report(Status{State: StateStopped, Hostname: n.hostname})
+		} else {
+			n.report(Status{State: StateError, Hostname: n.hostname, Error: err.Error()})
+		}
+	}
+	return err
 }
 
-func (n *Node) start(srv *tsnet.Server) error {
+// CancelStart interrupts an in-progress Start. It can be called while Start
+// runs. Wait for Start to return before calling Stop or Leave.
+func (n *Node) CancelStart() {
+	n.mu.Lock()
+	cancel := n.startCancel
+	n.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (n *Node) start(ctx context.Context, srv *tsnet.Server) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if err := srv.Start(); err != nil {
 		return fmt.Errorf("exitnode: starting: %w", err)
 	}
@@ -172,8 +223,6 @@ func (n *Node) start(srv *tsnet.Server) error {
 	if err := enableExitForwarding(srv, n.allowDst); err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), startTimeout)
-	defer cancel()
 	if _, err := srv.Up(ctx); err != nil {
 		return fmt.Errorf("exitnode: joining the tailnet: %w", err)
 	}
@@ -355,7 +404,9 @@ func (n *Node) Leave() error {
 			UserLogf:   log.Printf,
 		}
 		n.mu.Unlock()
-		if _, err := tmp.Up(ctx); err != nil {
+		if err := n.prepareStateDir(); err != nil {
+			logoutErr = err
+		} else if _, err := tmp.Up(ctx); err != nil {
 			logoutErr = fmt.Errorf("exitnode: connecting to log out: %w", err)
 		} else {
 			logoutErr = logout(ctx, tmp)

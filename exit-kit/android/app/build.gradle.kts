@@ -18,7 +18,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            resValue("string", "exit_node_control_url", providers.gradleProperty("exitKitControlUrl").orElse("").get())
+        }
         release {
+            resValue("string", "exit_node_control_url", "")
             isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

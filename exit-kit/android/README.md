@@ -91,6 +91,31 @@ curl -X POST https://api.notte.cc/sessions/start \
 
 The node ID stays the same across app restarts and network changes. It changes only after **Remove this phone** (Leave) or a reinstall.
 
+## Run against a local test tailnet on the emulator
+
+Build the AAR first. From the repository root, start the local coordination server, relay, and test peer:
+
+```sh
+(cd exit-kit/ios/go && go run ./cmd/sim-harness -exit-hostname android-exit \
+  -allow-keyless-restarts -url https://example.com/ -repeat 5s)
+```
+
+With the Android emulator booted, forward the coordination server port and
+the relay port printed as `DERP httpsrv listener`. Install a debug build
+pointed at that server:
+
+```sh
+adb reverse tcp:8977 tcp:8977
+relay_port=38349 # replace with the printed port
+adb reverse "tcp:$relay_port" "tcp:$relay_port"
+cd exit-kit/android
+./gradlew -PexitKitControlUrl=http://127.0.0.1:8977 :app:installDebug
+```
+
+Open Exit Kit and enter the test key printed by the harness. After you turn
+on sharing, the harness approves the routes and sends HTTPS requests through
+the app. The coordination server override applies only to debug builds.
+
 ## Using the library in your app
 
 ```kotlin
@@ -105,6 +130,9 @@ node.networkChanged("wlan0")            // on every default network change
 node.stop()                             // keeps the identity
 node.leave()                            // logs out and deletes the identity
 ```
+
+To interrupt a pending join, call `node.cancelStart()` from another thread.
+Wait for `start()` to return before calling `stop()` or `leave()`.
 
 `ExitNodeService` in the sample wires all of this to a foreground service and a `ConnectivityManager` callback.
 
@@ -153,14 +181,18 @@ Tested on a computer, by `go test ./...` in `go/`, also run in CI ([`tests.yml`]
 - The node advertises both exit routes, reports `Running`, its node ID and `exitApproved` once the routes are approved.
 - Stop, then start without a key, keeps the node ID. Leave, running or stopped, logs out and deletes the identity.
 - A wrong auth key fails `Start` with `Error` and the node can start again with the right key. A second `Start` is refused. `exitApproved` stays false until the routes are approved. The listener hears only status changes.
+- Cancelling a stalled first join returns promptly and still requires a key for the next start.
 - The destination policy, the route check and the parser for the interface list.
 
-Built, not run:
+Build checks:
 
 - `go/build-aar.sh` (gomobile bind, NDK r27c) produces the AAR for all four ABIs, about 35 MB.
 - `./gradlew assembleDebug assembleRelease lintDebug` succeeds with Gradle 8.11.1, AGP 8.9.1, JDK 17 and SDK platform 35, including the minified release build. Lint reports only newer versions of the AndroidX dependencies, which need a newer `compileSdk`.
 
-The app has not run on an emulator or a phone.
+The debug app was tested on an Android 15 x86-64 emulator with 16 KB pages
+and compatibility mode disabled. The local test peer forwarded HTTPS and UDP
+DNS. Testing covered foreground and background sharing, both Stop controls,
+a keyless restart with the same node ID, and removal during a stalled join.
 
 Not yet verified on a real phone:
 
