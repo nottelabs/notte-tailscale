@@ -262,3 +262,23 @@ run "manage_policy_off_writes_no_policy" {
     error_message = "policy_json should still include base_policy"
   }
 }
+
+run "isolation_test_members" {
+  command = plan
+
+  variables {
+    isolation_test_members = ["alice@example.com"]
+  }
+
+  # Each member gets three deny tests, after the two Notte ones.
+  assert {
+    condition = jsonencode(jsondecode(output.notte_policy_json).tests) == jsonencode([
+      { src = "tag:notte-exit", deny = ["tag:notte-exit:22", "tag:notte:22"] },
+      { src = "tag:notte", deny = ["tag:notte-exit:22", "tag:notte:22"] },
+      { src = "alice@example.com", deny = ["tag:notte-exit:22"] },
+      { src = "tag:notte-exit", deny = ["alice@example.com:22"] },
+      { src = "tag:notte", deny = ["alice@example.com:22"] },
+    ])
+    error_message = "tests: ${jsonencode(jsondecode(output.notte_policy_json).tests)}"
+  }
+}
