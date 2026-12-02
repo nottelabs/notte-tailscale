@@ -4,11 +4,11 @@ Sample code for running a Tailscale exit node inside your own app, so Notte brow
 
 The app joins your tailnet with a one-time auth key that your backend creates, advertises itself as an exit node, and reports its stable node ID. Use that ID as the `exit_node` of a Tailscale proxy in Notte. The tailnet side (tags, auto-approval and isolation for `tag:notte-exit`) is in this repository's [policy](../policy/notte.hujson) and [Terraform module](../terraform).
 
-Nothing here has run on a real phone or a real tailnet yet. Each README lists what is tested and what is not.
+The iOS kit has run end to end on a real iPhone on cellular, in both modes, with production Notte sessions. The Android sample has not run on a real phone yet. Each README lists what is tested and what is not.
 
 ## iOS
 
-[`ios/`](ios) has `NotteExitKit`, a Swift package that runs a Tailscale exit node in your app on top of Tailscale's TailscaleKit (libtailscale), plus two samples: in the app while it is in the foreground, and in a packet tunnel extension for always-on use. It works end to end on the iOS Simulator against a local test tailnet. Setup, limits and open items are in [ios/README.md](ios/README.md).
+[`ios/`](ios) has `NotteExitKit`, a Swift package that runs a Tailscale exit node in your app on top of Tailscale's TailscaleKit (libtailscale), plus two samples: in the app while it is in the foreground, and in a packet tunnel extension for always-on use (app closed, phone locked). Both were tested on an iPhone on cellular with Notte sessions browsing through it. Start with [ios/README.md](ios/README.md); setup, design and test results are in [ios/docs](ios/docs).
 
 ## Android
 
