@@ -1,0 +1,87 @@
+{
+  "devices": [
+    {
+      "id": "1001",
+      "nodeId": "nExit1CNTRL",
+      "name": "exit-1.example.ts.net",
+      "hostname": "exit-1",
+      "user": "tagged-devices",
+      "os": "linux",
+      "addresses": ["100.64.0.1", "fd7a:115c:a1e0::1"],
+      "created": "2025-12-01T00:00:00Z",
+      "lastSeen": "2026-01-01T00:00:00Z",
+      "expires": "0001-01-01T00:00:00Z",
+      "authorized": true,
+      "tags": ["tag:notte-exit"]
+    },
+    {
+      "id": "1002",
+      "nodeId": "nLaptopCNTRL",
+      "name": "laptop.example.ts.net",
+      "hostname": "laptop",
+      "user": "tagged-devices",
+      "os": "macOS",
+      "addresses": ["100.64.0.2"],
+      "created": "2025-12-01T00:00:00Z",
+      "lastSeen": "2026-01-02T00:00:00Z",
+      "expires": "0001-01-01T00:00:00Z",
+      "authorized": true,
+      "tags": ["tag:personal", "tag:notte-exit"]
+    },
+    {
+      "id": "1003",
+      "nodeId": "nSessionCNTRL",
+      "name": "session.example.ts.net",
+      "hostname": "session",
+      "user": "tagged-devices",
+      "os": "linux",
+      "addresses": ["100.64.0.3"],
+      "created": "2025-12-01T00:00:00Z",
+      "lastSeen": "2026-01-03T00:00:00Z",
+      "expires": "0001-01-01T00:00:00Z",
+      "authorized": true,
+      "tags": ["tag:notte"]
+    },
+    {
+      "id": "1004",
+      "nodeId": "nAliceCNTRL",
+      "name": "alice.example.ts.net",
+      "hostname": "alice",
+      "user": "alice@example.com",
+      "os": "windows",
+      "addresses": ["100.64.0.4"],
+      "created": "2025-12-01T00:00:00Z",
+      "lastSeen": "2026-01-04T00:00:00Z",
+      "expires": "2026-06-01T00:00:00Z",
+      "authorized": true,
+      "tags": []
+    },
+    {
+      "id": "1005",
+      "nodeId": "nBobCNTRL",
+      "name": "bob.example.ts.net",
+      "hostname": "bob",
+      "user": "bob@example.com",
+      "os": "iOS",
+      "addresses": ["100.64.0.5"],
+      "created": "2025-12-01T00:00:00Z",
+      "lastSeen": "2026-01-05T00:00:00Z",
+      "expires": "2026-06-01T00:00:00Z",
+      "authorized": true
+    },
+    {
+      "id": "1006",
+      "nodeId": "nOtherCNTRL",
+      "name": "other.example.ts.net",
+      "hostname": "other",
+      "user": "tagged-devices",
+      "os": "linux",
+      "addresses": ["100.64.0.6"],
+      "created": "2025-12-01T00:00:00Z",
+      "lastSeen": "2026-01-06T00:00:00Z",
+      "expires": "0001-01-01T00:00:00Z",
+      "authorized": true,
+      "tags": ["tag:notte-exit-old"]
+    }
+  ]
+}
