@@ -9,6 +9,8 @@ Two suites, both run by [`.github/workflows/tests.yml`](../.github/workflows/tes
 
 A third check, [`scripts/validate-policy.sh`](../scripts/validate-policy.sh), sends the policy to Tailscale's validate API. It writes nothing to a tailnet but needs an OAuth client; see [Policy validation with the Tailscale API](#policy-validation-with-the-tailscale-api).
 
+[`tests.yml`](../.github/workflows/tests.yml) also runs the Go tests of the [exit kit](../exit-kit) (`go test ./...` in `exit-kit/ios/go` and `exit-kit/android/go`). They use Tailscale's in-process test control server; one Android test reaches `1.1.1.1` and skips when the machine is offline. See the [iOS](../exit-kit/ios/README.md) and [Android](../exit-kit/android/README.md) READMEs for what they cover.
+
 ## Terraform module
 
 [`tests/terraform/run.sh`](terraform/run.sh) installs the provider, then runs two sets of `terraform test` files with no Tailscale credentials in the environment and every proxy variable pointing at a closed local port, so any HTTP request other than to `127.0.0.1` fails.

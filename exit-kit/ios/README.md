@@ -209,8 +209,13 @@ Screenshots: [stopped](docs/screenshots/1-stopped.png),
 
 The Go tests (`cd go && go test ./...`) cover the same forwarding with two
 nodes in one process: TCP forwarded to a public address, LAN addresses not
-reachable, the node's own tailnet address refused, and no forwarding after
-`Disable`. They pass with `-race`.
+reachable, the node's own tailnet address refused, no forwarding after
+`Disable`, and forwarding again after a second `Enable`. Tests without a
+tailnet cover the forwarding itself: dial failures close the peer's
+connection, a half-closed request still gets its answer, and the counters
+match the bytes moved. They pass with `-race` and run in CI
+([`tests.yml`](../../.github/workflows/tests.yml)). The Swift tests in
+`NotteExitKit` need `build/TailscaleKit.xcframework` and do not run in CI.
 
 To repeat the Simulator run:
 

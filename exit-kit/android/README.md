@@ -146,12 +146,13 @@ The node holds no wake lock. Whether the CPU sleeping between packets hurts sess
 
 ## What is tested and what is not
 
-Tested on a computer, by `go test ./...` in `go/`:
+Tested on a computer, by `go test ./...` in `go/`, also run in CI ([`tests.yml`](../../.github/workflows/tests.yml)):
 
 - An in-process Tailscale control server, a relay server and a second tsnet node standing in for a Notte session. The session uses the node as its exit node, with direct dialing from its host blocked, and reaches `1.1.1.1` over TCP (HTTP) and UDP (DNS). (This part skips when the machine is offline.)
 - A refused destination fails.
 - The node advertises both exit routes, reports `Running`, its node ID and `exitApproved` once the routes are approved.
 - Stop, then start without a key, keeps the node ID. Leave, running or stopped, logs out and deletes the identity.
+- A wrong auth key fails `Start` with `Error` and the node can start again with the right key. A second `Start` is refused. `exitApproved` stays false until the routes are approved. The listener hears only status changes.
 - The destination policy, the route check and the parser for the interface list.
 
 Built, not run:
