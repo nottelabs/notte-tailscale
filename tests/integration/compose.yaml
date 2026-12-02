@@ -19,6 +19,10 @@ x-tailscale-env: &tailscale-env
   TS_DEBUG_USE_DERP_HTTP: "true"
   # Do not send logs to Tailscale.
   TS_NO_LOGS_NO_SUPPORT: "true"
+  # Tailscale picks legacy iptables by default, which fails on hosts that
+  # do not load the legacy modules (GitHub's Ubuntu runners among them), and
+  # then installs no forwarding or NAT rules. nftables works on both.
+  TS_DEBUG_FIREWALL_MODE: nftables
 
 services:
   headscale:
