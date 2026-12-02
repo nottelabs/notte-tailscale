@@ -18,7 +18,7 @@ You can also use a Tailscale OAuth client created for Terraform, separate from t
 | --- | --- | --- |
 | `auth_keys` | write | Create the exit device auth key. Give the client the tag `tag:notte-exit`. |
 | `devices:core` | read | List exit devices and their node IDs (`list_exit_devices`). |
-| `policy_file` | write | Write the policy (`manage_policy = true` only). Tailscale's own policy calls also need `devices:core` and `devices:posture_attributes` read. |
+| `policy_file` | write | Write the policy (`manage_policy = true` only). Tailscale requires `devices:posture_attributes` write and `devices:core` read with it. |
 
 ```sh
 export TAILSCALE_OAUTH_CLIENT_ID=...
