@@ -96,7 +96,7 @@ let key = try await myBackend.exitNodeKey()
 // 2. Join the tailnet and turn on exit node mode.
 let status = try await exitNode.start(authKey: key.authKey,
                                       hostname: key.hostname,
-                                      ephemeral: true)
+                                      ephemeral: false)
 
 // 3. Tell your backend which node this is; Notte routes the user's
 //    sessions through it.
@@ -131,8 +131,11 @@ to needs:
   "autoApprovers": { "exitNode": ["tag:customer-exit"] }
   ```
   Until then `status.exitRoutesApproved` stays false and no traffic flows.
-- **Reusable or per-start keys** in mode A, which joins as a new node each
-  time the app comes back to the foreground (below).
+
+With `ephemeral: false`, as above and in the in-app sample, one single-use
+key is enough: the node keeps its identity on the device, later starts
+reconnect as the same node without a new key, and the node ID your backend
+stored stays valid.
 
 ## Integration modes
 
@@ -144,15 +147,18 @@ and a suspended app forwards nothing. Peers then see the node go silent
 until Tailscale marks it offline.
 
 The sample stops the node when the app goes to the background (with a short
-background task so it can leave the tailnet cleanly) and starts it again
-when the user returns. Because the node is ephemeral, **each return is a new
-node with a new stable node ID**, which your backend must register again
-and whose routes must be approved again (autoApprovers). Seen on the
-Simulator: `TESTCTRL00000001` before going to the background,
-`TESTCTRL00000003` after.
+background task so it can withdraw its routes and go offline cleanly) and
+starts it again when the user returns. The node is not ephemeral, so **each
+return reconnects as the same node, with the same stable node ID**, and
+needs no new auth key. While the app is closed the node stays in the
+tailnet as an offline device; a Notte session that names it then fails to
+start with "not found on the tailnet". Seen on the Simulator against a real
+tailnet: `nr8aLwja7211CNTRL` before going to the background and after,
+joined with a single-use key.
 
-Alternative: `ephemeral: false` keeps one node ID across foreground
-sessions, but offline nodes then stay in the tailnet until removed.
+With `ephemeral: true` instead, Tailscale removes the node soon after it
+goes offline. Each return then needs a new auth key and is a new node with a
+new stable node ID, which your backend must register again.
 
 Good for: "keep the app open while the agent works" flows.
 
@@ -204,7 +210,7 @@ second node standing in for Notte).
 | Second node selects the app as exit node and fetches `https://example.com/` and `https://www.cloudflare.com/cdn-cgi/trace` | 200 OK both, names resolved through the exit node |
 | App counters move | 2 connections, 4 KB sent, 13 KB received |
 | App sent to the background | node leaves; the other node's fetches time out |
-| App back in the foreground | rejoins as a new node, routes pending approval again |
+| App back in the foreground | rejoins as a new node (this run used an ephemeral node; the sample now keeps the same node, see [Mode A](#mode-a-in-the-app-no-vpn-permission)) |
 
 Screenshots: [stopped](docs/screenshots/1-stopped.png),
 [running](docs/screenshots/2-running-forwarding.png),

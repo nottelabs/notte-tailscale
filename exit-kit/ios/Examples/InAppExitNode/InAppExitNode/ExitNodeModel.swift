@@ -55,7 +55,11 @@ final class ExitNodeModel {
         exitNode = node
         startPolling()
         do {
-            status = try await node.start(authKey: authKey, hostname: hostname, ephemeral: true)
+            // Not ephemeral: the node keeps its identity across trips to
+            // the background, so it comes back with the same stable node
+            // ID and no new auth key, and the ID your backend stored for
+            // this user stays valid.
+            status = try await node.start(authKey: authKey, hostname: hostname, ephemeral: false)
             phase = .running
         } catch {
             exitNode = nil
@@ -79,7 +83,7 @@ final class ExitNodeModel {
         guard exitNode != nil else { return }
         resumeOnForeground = true
         // Ask for a little background time so the node can withdraw its
-        // routes and leave the tailnet before iOS suspends the app.
+        // routes and go offline before iOS suspends the app.
         let app = UIApplication.shared
         let taskID = app.beginBackgroundTask(withName: "Stop exit node")
         Task {

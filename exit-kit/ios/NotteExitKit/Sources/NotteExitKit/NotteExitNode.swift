@@ -61,7 +61,11 @@ public actor NotteExitNode {
     ///     tagged keys work best; see the README.
     ///   - hostname: The node's name on the tailnet.
     ///   - ephemeral: Ephemeral nodes are removed from the tailnet shortly
-    ///     after they go offline. Keep it true for in-app use.
+    ///     after they go offline, so every start needs a new auth key and
+    ///     joins as a new node with a new `stableNodeID`. A non-ephemeral
+    ///     node keeps its identity in `stateDirectory`: later starts
+    ///     reconnect as the same node, and it stays in the tailnet (offline)
+    ///     while stopped. The in-app sample uses false.
     /// - Returns: The status after start. `stableNodeID` is set.
     @discardableResult
     public func start(authKey: String, hostname: String, ephemeral: Bool = true) async throws -> ExitNodeStatus {
@@ -100,8 +104,9 @@ public actor NotteExitNode {
         return try ExitNodeStatus(statusJSON: statusJSON, statsJSON: statsJSON)
     }
 
-    /// Withdraws the exit routes and leaves the tailnet. An ephemeral node
-    /// is then removed from the tailnet by Tailscale.
+    /// Withdraws the exit routes and disconnects. An ephemeral node is then
+    /// removed from the tailnet by Tailscale; a non-ephemeral node stays,
+    /// offline, until the next start.
     public func stop() async throws {
         guard let node else { return }
         self.node = nil
