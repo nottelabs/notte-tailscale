@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"tailscale.com/net/tsaddr"
+	"tailscale.com/tailcfg"
 )
 
 // These tests cover how Node starts, fails and reports status. They use the
@@ -132,7 +133,20 @@ func TestExitApprovedOnlyAfterApproval(t *testing.T) {
 		t.Fatal("ExitApproved without approval")
 	}
 
-	control.SetSubnetRoutes(selfKey(t, t.Context(), node), tsaddr.ExitRoutes())
+	// Hosted Tailscale supplies approved default routes in AllowedIPs
+	// without marking the node as a primary subnet router.
+	nodeKey := selfKey(t, t.Context(), node)
+	update, err := control.MapResponse(&tailcfg.MapRequest{NodeKey: nodeKey})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if update == nil || update.Node == nil {
+		t.Fatal("control server returned no self node")
+	}
+	update.Node.AllowedIPs = append(update.Node.AllowedIPs, tsaddr.ExitRoutes()...)
+	if !control.AddRawMapResponse(nodeKey, update) {
+		t.Fatal("could not deliver exit route approval")
+	}
 	rec.waitFor(t, "exit routes approved", func(s Status) bool { return s.ExitApproved && s.NodeID == running.NodeID })
 
 	if err := node.Stop(); err != nil {
