@@ -3,9 +3,10 @@
 Run a Tailscale exit node inside your own iOS app, so Notte browser sessions
 can browse through your user's connection.
 
-Status: a working prototype. It runs end to end on the iOS Simulator against
-a local test coordination server. It has not yet run on a real iPhone or a
-real tailnet. See [What is not proven yet](#what-is-not-proven-yet).
+Status: a working prototype. It runs end to end on the iOS Simulator, against
+a local test coordination server and against a real tailnet with a real
+Notte session. It has not yet run on a real iPhone. See
+[What is not proven yet](#what-is-not-proven-yet).
 
 ## How it works
 
@@ -32,16 +33,20 @@ That forwarding code is a small Go package, [`go/exitnode`](go/exitnode).
 call it (`tailscale_set_exit_node`, `tailscale_exit_node_stats_json`), and
 [`scripts/build-tailscalekit.sh`](scripts/build-tailscalekit.sh) builds
 TailscaleKit.xcframework from a pinned libtailscale commit with them added.
-No Tailscale source is patched; the shim only adds files and header lines.
+The shim only adds files and header lines. One small patch to Tailscale
+itself, in [`libtailscale/tailscale-patches`](libtailscale/tailscale-patches),
+fixes DNS (below); the build stops if it no longer applies.
 
 What the exit node forwards:
 
 - **TCP** to public addresses. HTTP/1.1, HTTP/2 and WebSockets work.
 - **DNS**: Tailscale clients resolve names through the exit node (DNS over
-  HTTPS to the node). The node forwards those queries to the **global
-  nameservers set in the tailnet's DNS settings**, from the device's
-  connection. tsnet cannot read the device's own resolvers, so without
-  global nameservers every lookup through the exit node fails (SERVFAIL).
+  HTTPS to the node). The node answers with the phone's own resolver, like
+  any app on the phone. Unpatched Tailscale on iOS forwards these queries
+  only to the tailnet's global nameservers, so on a tailnet without them
+  every lookup failed (SERVFAIL; in a Notte session,
+  `ERR_TUNNEL_CONNECTION_FAILED` for every hostname). The patch makes iOS
+  use the system resolver, as Tailscale does on Android.
 - **Not UDP.** tsnet has no hook for forwarded UDP, so it is dropped.
   Browsers fall back from HTTP/3 (QUIC) to TCP.
 - **Not the local network.** Tailscale already leaves private, link-local
@@ -126,7 +131,6 @@ to needs:
   "autoApprovers": { "exitNode": ["tag:customer-exit"] }
   ```
   Until then `status.exitRoutesApproved` stays false and no traffic flows.
-- **Global nameservers** in the DNS settings (see above).
 - **Reusable or per-start keys** in mode A, which joins as a new node each
   time the app comes back to the foreground (below).
 
@@ -219,6 +223,23 @@ moved. They pass with `-race` and run in CI
 ([`tests.yml`](../../.github/workflows/tests.yml)). The Swift tests in
 `NotteExitKit` need `build/TailscaleKit.xcframework` and do not run in CI.
 
+### Against a real tailnet and a Notte session
+
+Same Simulator, on 2026-12-02. The app joined a test tailnet on Tailscale's
+hosted coordination server, with this repository's policy and no global
+nameservers, using a one-time `tag:notte-exit` key from the enrollment OAuth
+client. A Notte session then started with the app's stable node ID as
+`exit_node`.
+
+| Step | Result |
+| --- | --- |
+| App joins `controlplane.tailscale.com` | yes, Running, tagged `tag:notte-exit` |
+| Exit routes approved | yes, by `autoApprovers.exitNode`, no admin |
+| Notte session loads `https://www.cloudflare.com/cdn-cgi/trace`, `https://api.ipify.org` and a Wikipedia article | all load; the sites see the Mac's public IP, which the Simulator shares |
+| Names resolved by the phone's resolver | yes. Before the DNS patch every name failed (SERVFAIL) and the session got `ERR_TUNNEL_CONNECTION_FAILED` |
+| App sent to the background during the session | the session's next request times out (no failover) |
+| Session start while the node is offline | HTTP 400, `exit node '<id>' was not found on the tailnet` |
+
 To repeat the Simulator run:
 
 ```sh
@@ -230,12 +251,8 @@ cd ios/go && go run ./cmd/sim-harness -exit-hostname notte-exit-sim -repeat 20s
 
 ## What is not proven yet
 
-These need a real tailnet auth key and a real iPhone:
+These need a real iPhone:
 
-- Joining Tailscale's hosted coordination server with a real key, and an
-  `autoApprovers` rule approving the routes.
-- A Notte session browsing through the phone, from Notte's side of the
-  tailnet.
 - Throughput and latency on cellular and Wi-Fi, direct vs relayed (DERP)
   connections, and NAT traversal on carrier networks.
 - Memory under load: many parallel connections from a browser session, in

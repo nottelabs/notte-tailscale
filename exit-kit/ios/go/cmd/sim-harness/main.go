@@ -44,7 +44,6 @@ import (
 	"tailscale.com/tsnet"
 	"tailscale.com/tstest/integration"
 	"tailscale.com/tstest/integration/testcontrol"
-	"tailscale.com/types/dnstype"
 	"tailscale.com/types/logger"
 )
 
@@ -75,14 +74,10 @@ func main() {
 	derpMap := integration.RunDERPAndSTUN(tb, logf, "127.0.0.1")
 	control := &testcontrol.Server{
 		DERPMap: derpMap,
-		// Global nameservers, as set in the tailnet's DNS settings. The exit
-		// node answers its peers' DNS queries by forwarding them to these
-		// from the device's own connection: tsnet cannot read the device's
-		// system resolvers, so without them every lookup fails (SERVFAIL).
-		DNSConfig: &tailcfg.DNSConfig{
-			Proxied:   true,
-			Resolvers: []*dnstype.Resolver{{Addr: "1.1.1.1"}, {Addr: "8.8.8.8"}},
-		},
+		// No global nameservers, like a tailnet with default DNS settings.
+		// The exit node answers its peers' DNS queries with the device's
+		// own resolver (ios/libtailscale/tailscale-patches).
+		DNSConfig:      &tailcfg.DNSConfig{Proxied: true},
 		MagicDNSDomain: "sim.ts.net",
 		RequireAuthKey: *authKey,
 		Logf:           logf,

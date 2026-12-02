@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds TailscaleKit.xcframework (device + simulator) from a pinned
-# libtailscale commit with the exit node shim from ios/libtailscale added.
+# libtailscale commit with the exit node shim from ios/libtailscale added,
+# against a tailscale.com module with the patches in
+# ios/libtailscale/tailscale-patches applied.
 #
 # Output: ios/build/TailscaleKit.xcframework, which ios/NotteExitKit uses as
 # a binary target.
@@ -54,10 +56,29 @@ EOF
     -require=github.com/nottelabs/notte-tailscale/exit-kit/ios/go@v0.0.0 \
     -replace=github.com/nottelabs/notte-tailscale/exit-kit/ios/go="$IOS_DIR/go"
   go mod tidy
+)
+
+# Build against a patched copy of the tailscale.com module that libtailscale
+# resolved. The patches are in ios/libtailscale/tailscale-patches; see the
+# comment at the top of each. A patch that no longer applies stops the build.
+TS_VERSION="$(cd "$SRC" && go list -m -f '{{.Version}}' tailscale.com)"
+TS_MODULE_DIR="$(cd "$SRC" && go mod download -json "tailscale.com@$TS_VERSION" |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["Dir"])')"
+TS_SRC="$BUILD_DIR/tailscale.com"
+rm -rf "$TS_SRC"
+cp -R "$TS_MODULE_DIR" "$TS_SRC"
+chmod -R u+w "$TS_SRC"
+for p in "$IOS_DIR"/libtailscale/tailscale-patches/*.patch; do
+  patch --quiet --forward --fuzz=0 -p1 -d "$TS_SRC" < "$p"
+done
+(
+  cd "$SRC"
+  go mod edit -replace=tailscale.com="$TS_SRC"
+  go mod tidy
   go vet .
 )
 
-(cd "$SRC/swift" && make ios-fat)
+(cd "$SRC/swift" && XCODE_XCCONFIG_FILE="$IOS_DIR/libtailscale/TailscaleKit.xcconfig" make ios-fat)
 
 rm -rf "$BUILD_DIR/TailscaleKit.xcframework"
 cp -R "$SRC/swift/build/Build/Products/Release-iphonefat/TailscaleKit.xcframework" "$BUILD_DIR/"

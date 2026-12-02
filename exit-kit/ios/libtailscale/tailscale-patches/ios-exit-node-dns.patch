@@ -1,0 +1,33 @@
+Answer exit node DNS queries with the system resolver on iOS.
+
+Tailscale clients that use an exit node send their DNS queries to it (DNS
+over HTTPS to its peer API). On iOS the exit node forwards them only to the
+tailnet's global nameservers: there is no resolv.conf to read, so with no
+global nameservers set every query gets SERVFAIL and peers cannot resolve
+any name. Android and Windows exit nodes ask the system resolver instead.
+This makes iOS do the same, so the exit node resolves names like any app on
+the phone, from the phone's own network.
+
+--- a/net/dns/resolver/tsdns.go
++++ b/net/dns/resolver/tsdns.go
+@@ -492,14 +492,18 @@
+ 	switch runtime.GOOS {
+ 	default:
+ 		return nil, errors.New("unsupported exit node OS")
+-	case "windows", "android":
++	case "windows", "android", "ios":
++		// iOS has no resolv.conf (see stubResolverForOS), so without
++		// this the forwarder only has the tailnet's global nameservers
++		// and answers SERVFAIL when there are none. Ask the system
++		// resolver instead, as on Android.
+ 		return handleExitNodeDNSQueryWithNetPkg(ctx, r.logf, nil, resp)
+ 	case "darwin":
+ 		// /etc/resolv.conf is a lie and only says one upstream DNS
+ 		// but for now that's probably good enough. Later we'll
+ 		// want to blend in everything from scutil --dns.
+ 		fallthrough
+-	case "linux", "freebsd", "openbsd", "illumos", "solaris", "ios":
++	case "linux", "freebsd", "openbsd", "illumos", "solaris":
+ 		nameserver, err := stubResolverForOS()
+ 		if err != nil {
+ 			r.logf("stubResolverForOS: %v", err)
