@@ -30,8 +30,8 @@ run "default_tags" {
         },
       ]
       tests = [
-        { src = "tag:notte-exit", deny = ["tag:notte-exit:22"] },
-        { src = "tag:notte", deny = ["tag:notte-exit:22"] },
+        { src = "tag:notte-exit", deny = ["tag:notte-exit:22", "tag:notte:22"] },
+        { src = "tag:notte", deny = ["tag:notte-exit:22", "tag:notte:22"] },
       ]
     })
     error_message = "Rendered Notte policy with default tags: ${output.notte_policy_json}"
@@ -71,8 +71,8 @@ run "custom_tags_and_owners" {
         },
       ]
       tests = [
-        { src = "tag:egress", deny = ["tag:egress:22"] },
-        { src = "tag:browser", deny = ["tag:egress:22"] },
+        { src = "tag:egress", deny = ["tag:egress:22", "tag:browser:22"] },
+        { src = "tag:browser", deny = ["tag:egress:22", "tag:browser:22"] },
       ]
     })
     error_message = "Rendered Notte policy with custom tags: ${output.notte_policy_json}"
@@ -165,8 +165,8 @@ run "merge_into_base_policy" {
   assert {
     condition = jsonencode(jsondecode(output.policy_json).tests) == jsonencode([
       { src = "alice@example.com", accept = ["tag:server:22"] },
-      { src = "tag:notte-exit", deny = ["tag:notte-exit:22"] },
-      { src = "tag:notte", deny = ["tag:notte-exit:22"] },
+      { src = "tag:notte-exit", deny = ["tag:notte-exit:22", "tag:notte:22"] },
+      { src = "tag:notte", deny = ["tag:notte-exit:22", "tag:notte:22"] },
     ])
     error_message = "tests: ${jsonencode(jsondecode(output.policy_json).tests)}"
   }
