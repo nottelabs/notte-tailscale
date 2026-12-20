@@ -32,6 +32,17 @@ func TestAllowed(t *testing.T) {
 		{"224.0.0.1", false},
 		{"ff02::1", false},
 		{"::", false},
+		// NAT64 is judged by the embedded IPv4 address.
+		{"64:ff9b::c0a8:101", false},  // 192.168.1.1
+		{"64:ff9b::a00:1", false},     // 10.0.0.1
+		{"64:ff9b::7f00:1", false},    // 127.0.0.1
+		{"64:ff9b::a9fe:a9fe", false}, // 169.254.169.254
+		{"64:ff9b::6440:1", false},    // 100.64.0.1
+		{"64:ff9b:1::1", false},
+		{"198.18.0.1", false},
+		{"192.0.0.1", false},
+		{"240.0.0.1", false},
+		{"2002:c0a8:101::1", false},
 	}
 	for _, c := range cases {
 		if got := allowed(netip.MustParseAddr(c.addr)); got != c.want {
