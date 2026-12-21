@@ -26,8 +26,22 @@ import (
 // repeats that rule for the flows tsnet hands to the fallback handler,
 // which also include flows to this node's own tailnet address on ports
 // nothing listens on: those must not become dials of the device itself.
+//
+// A destination in the well-known NAT64 prefix (64:ff9b::/96) is judged by
+// the IPv4 address it embeds: on an IPv6-only network with a local NAT64
+// gateway, 64:ff9b::c0a8:101 reaches 192.168.1.1, so it must be refused like
+// that address, while a public IPv4 behind NAT64 stays reachable.
 func allowed(dst netip.Addr) bool {
 	dst = dst.Unmap()
+	if dst.Is6() && nat64WellKnown.Contains(dst) {
+		b := dst.As16()
+		return allowed(netip.AddrFrom4([4]byte(b[12:16])))
+	}
+	for _, p := range blockedPrefixes {
+		if p.Contains(dst) {
+			return false
+		}
+	}
 	switch {
 	case !dst.IsValid(), dst.IsUnspecified(), dst.IsLoopback(), dst.IsMulticast(),
 		dst.IsPrivate(), dst.IsLinkLocalUnicast(), dst.IsInterfaceLocalMulticast(),
@@ -45,4 +59,16 @@ func allowed(dst netip.Addr) bool {
 var (
 	thisNetwork      = netip.MustParsePrefix("0.0.0.0/8")
 	limitedBroadcast = netip.MustParseAddr("255.255.255.255")
+	nat64WellKnown   = netip.MustParsePrefix("64:ff9b::/96")
 )
+
+// blockedPrefixes are ranges refused outright, matching the Android exit
+// node: they are not covered by the netip helpers above and either reach
+// networks other than the public internet or cannot be checked further.
+var blockedPrefixes = []netip.Prefix{
+	netip.MustParsePrefix("64:ff9b:1::/48"), // local-use NAT64 (RFC 8215), translation is site-defined
+	netip.MustParsePrefix("192.0.0.0/24"),   // IETF protocol assignments
+	netip.MustParsePrefix("198.18.0.0/15"),  // benchmarking
+	netip.MustParsePrefix("240.0.0.0/4"),    // reserved
+	netip.MustParsePrefix("2002::/16"),      // 6to4, embeds an arbitrary IPv4 address
+}
