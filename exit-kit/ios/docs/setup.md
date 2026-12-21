@@ -10,7 +10,7 @@ repository root.
 | --- | --- | --- |
 | macOS with Xcode 16.1 or later, Go, git, [XcodeGen](https://github.com/yonaskolb/XcodeGen) | building | Go fetches the toolchain version libtailscale asks for by itself. |
 | A Tailscale tailnet with this repository's [policy](../../../policy/notte.hujson) | real tailnet runs | Defines `tag:notte` (sessions) and `tag:notte-exit` (exit devices), approves `tag:notte-exit` exit nodes automatically, and lets sessions reach the internet only through them. No DNS settings are needed. |
-| The **enrollment OAuth client** | your backend, to create a key per phone | Scopes `auth_keys`, `devices:core`, `devices:posture_attributes`; tag `tag:notte-exit`. The [Terraform module](../../../terraform) creates it with `create_enrollment_oauth_client = true`. |
+| The **enrollment OAuth client** | your backend, to create a key per phone | Scopes `auth_keys`, `devices:core:read`, `devices:posture_attributes`; tag `tag:notte-exit`. The [Terraform module](../../../terraform) creates it with `create_enrollment_oauth_client = true`. |
 | The **session OAuth client**, connected in the Notte console or passed per session | Notte sessions | Scope `auth_keys`, tag `tag:notte` only. See the [root README](../../../README.md#2-create-the-notte-session-oauth-client). |
 | A Notte API key | starting sessions | |
 | An Apple developer account | running on an iPhone | Mode A: any team that can sign for a device. Mode B: an organization account with the Network Extensions capability. |

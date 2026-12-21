@@ -66,7 +66,7 @@ or set `overwrite_existing_policy = true` once you have checked `terraform plan`
 | Client | Scopes | Tag | Used for |
 | --- | --- | --- | --- |
 | Session (`create_session_oauth_client`) | `auth_keys` | `tag:notte` | Notte sessions join your tailnet with it. Add its ID and secret in the Notte console. |
-| Enrollment (`create_enrollment_oauth_client`) | `auth_keys`, `devices:core`, `devices:posture_attributes` | `tag:notte-exit` | Creating one-time, pre-approved auth keys for end-user exit devices, and finding the device that joined with one. See [Enroll end-user devices](../README.md#enroll-end-user-devices). |
+| Enrollment (`create_enrollment_oauth_client`) | `auth_keys`, `devices:core:read`, `devices:posture_attributes` | `tag:notte-exit` | Creating one-time, pre-approved auth keys for end-user exit devices, and finding the device that joined with one. See [Enroll end-user devices](../README.md#enroll-end-user-devices). |
 
 Each client can only create auth keys that carry its own tag. Read the secrets with `terraform output -raw session_oauth_client_secret` (and the same for the other outputs). The policy must define both tags first, so apply the policy before or together with the clients.
 

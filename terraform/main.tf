@@ -98,12 +98,14 @@ resource "tailscale_oauth_client" "session" {
 # OAuth client for enrolling end-user devices: it creates one-time,
 # pre-approved auth keys that carry exit_tag, and reads the devices list to
 # find the device that joined with one. devices:posture_attributes lets it
-# record which end user a device belongs to.
+# record which end user a device belongs to. It only reads devices
+# (devices:core:read): devices:core would also let it authorize, rename,
+# retag, expire and delete them.
 resource "tailscale_oauth_client" "enrollment" {
   count = var.create_enrollment_oauth_client ? 1 : 0
 
   description = "Notte exit enrollment"
-  scopes      = ["auth_keys", "devices:core", "devices:posture_attributes"]
+  scopes      = ["auth_keys", "devices:core:read", "devices:posture_attributes"]
   tags        = [var.exit_tag]
 
   depends_on = [tailscale_acl.this]
