@@ -80,7 +80,7 @@ variable "create_session_oauth_client" {
 }
 
 variable "create_enrollment_oauth_client" {
-  description = "Create an OAuth client for enrolling end-user devices (scopes auth_keys, devices:core, devices:posture_attributes, tag exit_tag). Needs a Terraform credential that may create OAuth clients."
+  description = "Create an OAuth client for enrolling end-user devices (scopes auth_keys, devices:core:read, devices:posture_attributes, tag exit_tag). Needs a Terraform credential that may create OAuth clients."
   type        = bool
   default     = false
 }

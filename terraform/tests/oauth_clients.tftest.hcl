@@ -45,10 +45,16 @@ run "both_clients" {
     error_message = "session client tags: ${jsonencode(tailscale_oauth_client.session[0].tags)}"
   }
 
-  # The enrollment client may only create keys with the exit tag.
+  # The enrollment client may only create keys with the exit tag. It reads
+  # devices but never changes them: devices:core is Tailscale's device write
+  # scope (authorize, rename, retag, expire, delete).
   assert {
-    condition     = tailscale_oauth_client.enrollment[0].scopes == toset(["auth_keys", "devices:core", "devices:posture_attributes"])
+    condition     = tailscale_oauth_client.enrollment[0].scopes == toset(["auth_keys", "devices:core:read", "devices:posture_attributes"])
     error_message = "enrollment client scopes: ${jsonencode(tailscale_oauth_client.enrollment[0].scopes)}"
+  }
+  assert {
+    condition     = !contains(tailscale_oauth_client.enrollment[0].scopes, "devices:core")
+    error_message = "the enrollment client must not hold the devices:core write scope"
   }
   assert {
     condition     = tailscale_oauth_client.enrollment[0].tags == toset(["tag:notte-exit"])

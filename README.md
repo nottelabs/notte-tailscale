@@ -119,7 +119,7 @@ The answer's `session_id` names the session. Stop it with `DELETE https://api.no
 
 ## Enroll end-user devices
 
-This needs the enrollment OAuth client (`create_enrollment_oauth_client` in the Terraform module): scopes `auth_keys`, `devices:core` and `devices:posture_attributes`, tag `tag:notte-exit`. It can create auth keys only with `tag:notte-exit`, so a key it creates cannot enroll anything else.
+This needs the enrollment OAuth client (`create_enrollment_oauth_client` in the Terraform module): scopes `auth_keys`, `devices:core:read` and `devices:posture_attributes`, tag `tag:notte-exit`. It can create auth keys only with `tag:notte-exit`, so a key it creates cannot enroll anything else. It reads the device list but cannot authorize, rename, retag, expire or delete devices.
 
 The flow, once per end user:
 
