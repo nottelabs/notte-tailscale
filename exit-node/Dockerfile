@@ -5,7 +5,7 @@
 #
 # The base image is pinned by tag and digest. To update it, see "Updating
 # Tailscale" in README.md.
-FROM tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4
+FROM tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
 
 LABEL org.opencontainers.image.title="notte-tailscale-exit-node" \
       org.opencontainers.image.description="Tailscale exit node for Notte browser sessions" \
