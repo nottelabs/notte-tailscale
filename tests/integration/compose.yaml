@@ -99,7 +99,7 @@ services:
   # Plays the Notte session: an ephemeral tag:notte device. The tag comes
   # from its auth key.
   client:
-    image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
     hostname: notte-session
     environment:
       <<: *tailscale-env
@@ -130,7 +130,7 @@ services:
   # A plain IP router between uplink and internet, without NAT, so the echo
   # server sees exit-node's own address.
   router:
-    image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
     entrypoint: ["tail", "-f", "/dev/null"]
     init: true
     sysctls:
@@ -143,7 +143,7 @@ services:
 
   # The echo server's network namespace, with a default route through router.
   echo-net:
-    image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+    image: tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
     entrypoint: ["sh", "-c", "ip route replace default via \"$$GATEWAY\" && exec tail -f /dev/null"]
     environment:
       GATEWAY: ${ROUTER_INTERNET_IP:?run tests/integration/run.sh}
